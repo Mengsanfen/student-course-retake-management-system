@@ -1,6 +1,6 @@
 # 需求规格说明书
 
-版本：0.3；日期：2026-11-27；状态：M1已验收并推送，M2开发实现待验收，正式校规待补充。
+版本：0.4；日期：2026-11-29；状态：M1–M3已验收，M4获授权开发，正式校规待补充。
 
 ## 1. 背景、依据和边界
 
@@ -58,13 +58,13 @@ stateDiagram-v2
     TEACHER_REVIEW --> REJECTED: 驳回并说明原因
     DEPARTMENT_REVIEW --> REJECTED: 驳回并说明原因
     SCHOOL_REVIEW --> REJECTED: 驳回并说明原因
-    APPROVED --> SCHEDULED: 后续缓考安排
-    SCHEDULED --> ARCHIVED: 后续成绩归档
+    APPROVED --> SCHEDULED: M3缓考安排
+    SCHEDULED --> SCHEDULED: 考前调整并保留版本
 ```
 
 重修：DEPARTMENT_REVIEW → SCHOOL_REVIEW → APPROVED → ENROLLED → GRADED → ARCHIVED。任一审核节点可驳回。审核状态由服务端计算，客户端不得指定目标状态或申请人ID。
 
-M2实现到ENROLLED；GRADED和ARCHIVED属于M3。重修班级名称、课程、教师、学期、教室和上课时间在开班后固定，M2允许暂停/重新开放选课和调整容量，不提供退选、换班、删除班级。具体演示资格、冲突口径和边界见10文档。
+M2实现到ENROLLED；M3已实现GRADED、ARCHIVED及缓考SCHEDULED，并已独立验收。缓考考试后的录分/归档另行确定，不与本次重修归档混用。重修班级名称、课程、教师、学期、教室和上课时间在开班后固定，M2允许暂停/重新开放选课和调整容量，不提供退选、换班、删除班级。具体演示资格、冲突口径和边界见10文档；M3的考试冲突、成绩修订及归档制度见12文档。
 
 ## 5. 规则优先级、降级和一致性
 

@@ -70,7 +70,7 @@ uv run --locked --no-dev uvicorn app.main:app --host 127.0.0.1 --port 8080
 
 用户规则：每完成一个可演示功能阶段 → 自动检查及文档更新 → 用户验收 → 明确通过后commit、push。验收前不提交、不推送。验收阶段推到对应分支，是否合并main由用户决定。
 
-M1已验收并推送提交ca55e79到codex/m1-deferral-workflow。当前M2分支codex/m2-retake-workflow基于该提交开发，M2待验收，未提交推送。未自动合并main。
+M1已验收并推送提交ca55e79到codex/m1-deferral-workflow。M2已验收并推送f9332ca到codex/m2-retake-workflow；当前M3分支codex/m3-arrangements-grades以此为基线，M3已于2026-11-29获用户验收及提交推送授权，后续进入M4独立开发。未自动合并main。
 
 提交建议：`feat: implement deferral application and approval workflow`。每次只暂存本阶段源码、文档、锁文件和迁移；检查`git diff --cached`，排除密码、数据库、上传材料、缓存和日志。保留原始研究文档作为需求来源；如后续需公开仓库，应由用户确认材料公开范围。
 
@@ -84,6 +84,12 @@ M1已验收并推送提交ca55e79到codex/m1-deferral-workflow。当前M2分支c
 - 有会话但无列表：检查账号所属院系与授课关系，不能为排错扩大权限。
 - 考试已过：这是截止规则生效，调整演示开课数据需记录；不能从前端绕过。
 - 数据表不存在：在backend执行`uv run --locked python -m app.manage upgrade`，不要用create_all绕过迁移。
-- M2数据库版本为0002，开发脚本会升级后幂等添加学期、基础课表及3个演示重修班，不覆盖原有申请、成绩、审核或通知。升级前MySQL备份在.runtime/backups/m1-before-m2.sql。
-- 历史0001的SQLite备份不能直接按0002模型导入：先保留原件，在副本上执行迁移，再用同版本源/目标调用同步；版本不一致会拒绝，不覆盖目标数据。
+- 当前M3数据库版本为0003；M2历史版本为0002。开发脚本会升级后幂等添加学期、基础课表及3个演示重修班，不覆盖原有申请、成绩、审核或通知。升级前MySQL备份在.runtime/backups/m1-before-m2.sql。
+- 历史0001/0002的SQLite备份不能直接按当前0003模型导入：先保留原件，在副本上执行迁移，再用同版本源/目标调用同步；版本不一致会拒绝，不覆盖目标数据。
 - pytest或esbuild被沙盒限制：保留错误，通过工具授权运行指定检查；不关闭系统安全设置。
+
+## 7. M3数据库与验收
+
+升级前停写并备份业务库和材料；本地M2升级备份为忽略文件.runtime/backups/m2-before-m3.sql。M3仍通过dev.ps1执行幂等upgrade和seed-demo，不注入考试或成绩。0003扩展状态约束，SQLite迁移连接临时关闭外键并在提交前检查、最后恢复；MySQL DDL不能假设整体回滚。有M3成绩或安排时降级会拒绝丢弃学业证据，须按维护流程恢复核验过的备份。详见12文档。
+
+完整验证命令仍为scripts/check.ps1 -Database both；浏览器隔离验收必须等待自动测试完成并停止测试库服务后再重跑测试。API_PROXY_TARGET可为单独的Vite进程指向8081，不修改主5173→8080代理。正式成绩在考试与成绩→成绩档案查看，原课程表分数保留。

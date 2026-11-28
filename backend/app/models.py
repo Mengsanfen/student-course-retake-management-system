@@ -98,7 +98,7 @@ applications = sa.Table(
     sa.Column("created_at", UTCDateTime(), nullable=False),
     sa.Column("updated_at", UTCDateTime(), nullable=False),
     sa.CheckConstraint(
-        "status IN ('TEACHER_REVIEW','DEPARTMENT_REVIEW','SCHOOL_REVIEW','APPROVED','REJECTED')",
+        "status IN ('TEACHER_REVIEW','DEPARTMENT_REVIEW','SCHOOL_REVIEW','APPROVED','REJECTED','SCHEDULED')",
         name="ck_deferral_status",
     ),
     sa.Index("idx_deferral_enrollment", "enrollment_id", "status"),
@@ -177,7 +177,7 @@ retakes = sa.Table(
     sa.Column("updated_at", UTCDateTime(), nullable=False),
     sa.UniqueConstraint("student_id", "course_id", "term_id", "is_active", name="uq_active_retake"),
     sa.CheckConstraint(
-        "status IN ('DEPARTMENT_REVIEW','SCHOOL_REVIEW','APPROVED','REJECTED','ENROLLED')",
+        "status IN ('DEPARTMENT_REVIEW','SCHOOL_REVIEW','APPROVED','REJECTED','ENROLLED','GRADED','ARCHIVED')",
         name="ck_retake_status",
     ),
     sa.CheckConstraint(
@@ -246,4 +246,89 @@ retake_enrollments = sa.Table(
 )
 notifications.append_column(
     sa.Column("retake_application_id", ID, sa.ForeignKey("retake_applications.id"))
+)
+
+# M3: current values plus append-only revision and archive evidence.
+exam_arrangements = sa.Table(
+    "deferral_exam_arrangements",
+    metadata,
+    sa.Column("id", ID, primary_key=True),
+    sa.Column(
+        "application_id", ID, sa.ForeignKey("deferral_applications.id"), nullable=False, unique=True
+    ),
+    sa.Column("starts_at", UTCDateTime(), nullable=False),
+    sa.Column("ends_at", UTCDateTime(), nullable=False),
+    sa.Column("room", sa.String(60), nullable=False),
+    sa.Column("version", sa.Integer, nullable=False),
+    sa.Column("updated_by", ID, sa.ForeignKey("users.id"), nullable=False),
+    sa.Column("updated_at", UTCDateTime(), nullable=False),
+    sa.CheckConstraint("ends_at>starts_at AND version>=1", name="ck_exam_arrangement"),
+    sa.Index("idx_exam_interval", "starts_at", "ends_at"),
+)
+exam_revisions = sa.Table(
+    "deferral_exam_revisions",
+    metadata,
+    sa.Column("id", ID, primary_key=True),
+    sa.Column("arrangement_id", ID, sa.ForeignKey("deferral_exam_arrangements.id"), nullable=False),
+    sa.Column("version", sa.Integer, nullable=False),
+    sa.Column("starts_at", UTCDateTime(), nullable=False),
+    sa.Column("ends_at", UTCDateTime(), nullable=False),
+    sa.Column("room", sa.String(60), nullable=False),
+    sa.Column("reason", sa.String(500), nullable=False),
+    sa.Column("operator_id", ID, sa.ForeignKey("users.id"), nullable=False),
+    sa.Column("created_at", UTCDateTime(), nullable=False),
+    sa.UniqueConstraint("arrangement_id", "version", name="uq_exam_revision"),
+)
+retake_grades = sa.Table(
+    "retake_grades",
+    metadata,
+    sa.Column("id", ID, primary_key=True),
+    sa.Column(
+        "enrollment_id", ID, sa.ForeignKey("retake_enrollments.id"), nullable=False, unique=True
+    ),
+    sa.Column("score", sa.Numeric(5, 2), nullable=False),
+    sa.Column("version", sa.Integer, nullable=False),
+    sa.Column("updated_by", ID, sa.ForeignKey("users.id"), nullable=False),
+    sa.Column("updated_at", UTCDateTime(), nullable=False),
+    sa.CheckConstraint("score BETWEEN 0 AND 100 AND version>=1", name="ck_retake_grade"),
+)
+grade_revisions = sa.Table(
+    "retake_grade_revisions",
+    metadata,
+    sa.Column("id", ID, primary_key=True),
+    sa.Column("grade_id", ID, sa.ForeignKey("retake_grades.id"), nullable=False),
+    sa.Column("version", sa.Integer, nullable=False),
+    sa.Column("old_score", sa.Numeric(5, 2)),
+    sa.Column("score", sa.Numeric(5, 2), nullable=False),
+    sa.Column("reason", sa.String(500), nullable=False),
+    sa.Column("operator_id", ID, sa.ForeignKey("users.id"), nullable=False),
+    sa.Column("created_at", UTCDateTime(), nullable=False),
+    sa.UniqueConstraint("grade_id", "version", name="uq_grade_revision"),
+    sa.CheckConstraint(
+        "score BETWEEN 0 AND 100 AND (old_score IS NULL OR old_score BETWEEN 0 AND 100)",
+        name="ck_grade_revision_score",
+    ),
+)
+grade_archives = sa.Table(
+    "retake_grade_archives",
+    metadata,
+    sa.Column("id", ID, primary_key=True),
+    sa.Column("grade_id", ID, sa.ForeignKey("retake_grades.id"), nullable=False, unique=True),
+    sa.Column("grade_version", sa.Integer, nullable=False),
+    sa.Column("score", sa.Numeric(5, 2), nullable=False),
+    sa.Column("original_score", sa.Numeric(5, 2), nullable=False),
+    sa.Column("student_name", sa.String(50), nullable=False),
+    sa.Column("student_number", sa.String(50), nullable=False),
+    sa.Column("course_code", sa.String(30), nullable=False),
+    sa.Column("course_name", sa.String(100), nullable=False),
+    sa.Column("term", sa.String(60), nullable=False),
+    sa.Column("class_name", sa.String(80), nullable=False),
+    sa.Column("teacher_name", sa.String(50), nullable=False),
+    sa.Column("comment", sa.String(500), nullable=False),
+    sa.Column("archived_by", ID, sa.ForeignKey("users.id"), nullable=False),
+    sa.Column("archived_at", UTCDateTime(), nullable=False),
+    sa.CheckConstraint(
+        "score BETWEEN 0 AND 100 AND original_score BETWEEN 0 AND 100 AND grade_version>=1",
+        name="ck_archive_score",
+    ),
 )

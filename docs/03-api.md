@@ -65,6 +65,6 @@ decision只接受APPROVE或REJECT。REJECT的comment不可为空；comment最多
 
 M2已实现：retake-meta、retakes、retakes/{id}、retakes/{id}/reviews、retake-classes、retake-classes/{id}（PATCH）、retake-classes/{id}/conflict-check、retake-enrollments、retake-classes/{id}/students、timetable。权限、输入输出和验收见10文档；OpenAPI同步生成。
 
-M3：exam-arrangements、grade-records、grade-records/{id}/archive。
+M3已实现：deferral-arrangements、deferral-arrangements/{applicationId}（GET/POST）、retake-results、retake-results/{applicationId}、retake-results/{applicationId}/grades和retake-results/{applicationId}/archive。完整参数、权限、版本校验、学生成绩隐藏规则见[12文档](12-m3-arrangements-grades.md)。OpenAPI版本0.4.0。
 
 M4：statistics、reports、alerts、rule-configs、users、courses管理接口。后续接口必须同步补充OpenAPI、数据范围、幂等约束和验收用例。

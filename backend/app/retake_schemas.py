@@ -55,7 +55,15 @@ class RetakeApplication(DTO):
     term_id: int
     term: str
     reason: str
-    status: Literal["DEPARTMENT_REVIEW", "SCHOOL_REVIEW", "APPROVED", "REJECTED", "ENROLLED"]
+    status: Literal[
+        "DEPARTMENT_REVIEW",
+        "SCHOOL_REVIEW",
+        "APPROVED",
+        "REJECTED",
+        "ENROLLED",
+        "GRADED",
+        "ARCHIVED",
+    ]
     class_id: int | None
     class_name: str | None
     created_at: datetime

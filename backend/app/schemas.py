@@ -23,6 +23,7 @@ class Status(StrEnum):
     SCHOOL_REVIEW = "SCHOOL_REVIEW"
     APPROVED = "APPROVED"
     REJECTED = "REJECTED"
+    SCHEDULED = "SCHEDULED"
 
 
 class Decision(StrEnum):

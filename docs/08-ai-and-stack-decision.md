@@ -4,7 +4,7 @@
 
 ## 1. 当前状态与建议
 
-FastAPI M1已接替Spring Boot原型；Vue和/api/v1业务契约保留。Python服务、迁移和集成测试已重写。尚未用户验收、commit或push。旧Java源码及测试记录已作本地忽略归档，不再作为当前开发方案。
+FastAPI M1已接替Spring Boot原型；Vue和/api/v1业务契约保留。Python服务、迁移和集成测试已重写。M1–M3现已分别通过用户验收，提交按各阶段授权进行。旧Java源码及测试记录已作本地忽略归档，不再作为当前开发方案。
 
 | 维度 | FastAPI / Python | Spring Boot / Java |
 | --- | --- | --- |
@@ -16,7 +16,7 @@ FastAPI M1已接替Spring Boot原型；Vue和/api/v1业务契约保留。Python�
 
 决策依据：用户后续可能做Python数据分析或本地AI，且主动确认Python方向，故采用FastAPI。Java也能调用模型接口，不以“Java无法加AI”为迁移理由。FastAPI不是AI模型；效果依赖模型、知识来源和验证方法。
 
-Python方案保留认证、CSRF、数据范围、状态机、数据库并发和材料安全。当前使用SQLAlchemy 2、Alembic、Pydantic、pytest/httpx，具体版本见uv.lock。尚未接入真实AI模型，AI功能待老师确认。
+Python方案保留认证、CSRF、数据范围、状态机、数据库并发和材料安全。当前使用SQLAlchemy 2、Alembic、Pydantic、pytest/httpx，具体版本见uv.lock。尚未接入真实AI模型。2026-11-29用户确认M4先完成本地规则与知识辅助，后续再接模型，不将本地规则称作大模型推理。
 
 ## 2. 建议AI范围
 
