@@ -5,20 +5,19 @@ from sqlalchemy import MetaData, select, text
 from app import models as m
 from app.config import BACKEND_ROOT
 from app.database import transaction
-from app.manage import seed_demo, upgrade
+from app.manage import upgrade
 from app.security import utcnow
 
 
 def test_populated_m2_upgrade_preserves_every_column_and_foreign_keys(system):
     # This test runs on both engines. Downgrade only this fixture's empty M3 tables,
     # populate linked M2 evidence, then compare all old table rows after upgrade.
-    engine, settings = system[1:]
+    engine = system[1]
     config = Config(str(BACKEND_ROOT / "alembic.ini"))
     config.set_main_option("script_location", str(BACKEND_ROOT / "migrations"))
     with engine.connect() as connection:
         config.attributes["connection"] = connection
         command.downgrade(config, "0002")
-    seed_demo(engine, settings)
     now = utcnow()
     with transaction(engine, write=True) as connection:
         material = connection.execute(
@@ -99,7 +98,7 @@ def test_populated_m2_upgrade_preserves_every_column_and_foreign_keys(system):
     upgrade(engine)
     assert snapshot() == before
     with engine.connect() as connection:
-        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0003"
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0004"
         if engine.dialect.name == "sqlite":
             assert connection.scalar(text("PRAGMA foreign_keys")) == 1
             assert connection.execute(text("PRAGMA foreign_key_check")).all() == []

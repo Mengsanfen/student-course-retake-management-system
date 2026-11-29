@@ -4,11 +4,11 @@
 
 ## 当前阶段
 
-M1已验收推送ca55e79；M2已于2026-11-28验收并推送f9332ca至codex/m2-retake-workflow。M3在codex/m3-arrangements-grades实现缓考发布/调整、重修成绩版本历史、教务确认归档和学生成绩档案，已于2026-11-29通过用户验收并授权提交推送，接下来独立开发M4。
+M1–M3均已验收推送；M3提交2ebf1dd位于codex/m3-arrangements-grades。M4在codex/m4-assistance-reminders实现本地知识辅助、超时站内提醒、学情统计/CSV与版本化规则配置，用户已于2026-11-29验收通过并授权提交推送；基础资料管理与原生XLSX随后独立开发验收。
 
 ## 技术方案
 
-用户已确认采用FastAPI，详见[AI扩展与技术选型](docs/08-ai-and-stack-decision.md)。当前M3开发版为0.4.0，演示业务规则已确认可先推进。
+用户已确认采用FastAPI，详见[AI扩展与技术选型](docs/08-ai-and-stack-decision.md)。当前M4开发版为0.5.0，演示业务规则已确认可先推进。
 
 - 后端：Python 3.12+、FastAPI、Pydantic、SQLAlchemy 2、Alembic、Uvicorn。
 - 前端：Vue 3、TypeScript、Vite、Element Plus。
@@ -44,6 +44,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\dev.ps1 -Target frontend
 | [M2测试记录](docs/11-m2-test-report.md) | 双数据库回归、浏览器联调、证据及限制 |
 | [M3设计与验收](docs/12-m3-arrangements-grades.md) | 缓考安排、冲突口径、成绩版本、确认归档、API与验收步骤 |
 | [M3测试记录](docs/13-m3-test-report.md) | 双数据库回归、迁移保留核对、浏览器证据与边界 |
+| [M4设计与验收](docs/14-m4-assistance-management.md) | 本地辅助、提醒路由与去重、统计口径、规则版本及API |
+| [M4测试记录](docs/15-m4-test-report.md) | 双数据库回归、后台重试、浏览器及迁移证据 |
 | [变更记录](CHANGELOG.md) | 每阶段交付内容及验收状态 |
 
 启动方式、演示账号和验收流程见开发文档与迭代文档。所有演示数据均为虚构数据。请勿上传真实医疗证明到演示环境。

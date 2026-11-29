@@ -332,3 +332,83 @@ grade_archives = sa.Table(
         name="ck_archive_score",
     ),
 )
+
+# M4 configuration and reminder evidence. No personal material is stored in assistance logs.
+rule_settings = sa.Table(
+    "rule_settings",
+    metadata,
+    sa.Column("id", sa.Integer, primary_key=True, autoincrement=False),
+    sa.Column("version", sa.Integer, nullable=False),
+    sa.Column("rules", sa.JSON, nullable=False),
+    sa.Column("updated_by", ID, sa.ForeignKey("users.id")),
+    sa.Column("updated_at", UTCDateTime(), nullable=False),
+    sa.CheckConstraint("id=1 AND version>=1", name="ck_rule_singleton"),
+)
+rule_revisions = sa.Table(
+    "rule_revisions",
+    metadata,
+    sa.Column("id", ID, primary_key=True),
+    sa.Column("version", sa.Integer, nullable=False, unique=True),
+    sa.Column("rules", sa.JSON, nullable=False),
+    sa.Column("reason", sa.String(500), nullable=False),
+    sa.Column("operator_id", ID, sa.ForeignKey("users.id")),
+    sa.Column("created_at", UTCDateTime(), nullable=False),
+)
+reminder_deliveries = sa.Table(
+    "reminder_deliveries",
+    metadata,
+    sa.Column("id", ID, primary_key=True),
+    sa.Column("source", sa.String(10), nullable=False),
+    sa.Column("application_id", ID, nullable=False),
+    sa.Column("stage", sa.String(30), nullable=False),
+    sa.Column("stage_started_at", UTCDateTime(), nullable=False),
+    sa.Column("recipient_id", ID, sa.ForeignKey("users.id"), nullable=False),
+    sa.Column("last_sent_at", UTCDateTime(), nullable=False),
+    sa.Column("delivery_count", sa.Integer, nullable=False),
+    sa.UniqueConstraint(
+        "source",
+        "application_id",
+        "stage",
+        "stage_started_at",
+        "recipient_id",
+        name="uq_reminder_stage_recipient",
+    ),
+    sa.CheckConstraint(
+        "source IN ('DEFERRAL','RETAKE') AND delivery_count>=1", name="ck_reminder_delivery"
+    ),
+)
+reminder_events = sa.Table(
+    "reminder_events",
+    metadata,
+    sa.Column("id", ID, primary_key=True),
+    sa.Column("delivery_id", ID, sa.ForeignKey("reminder_deliveries.id"), nullable=False),
+    sa.Column("notice_id", ID, sa.ForeignKey("notifications.id"), nullable=False, unique=True),
+    sa.Column("rule_version", sa.Integer, nullable=False),
+    sa.Column("age_hours", sa.Numeric(12, 2), nullable=False),
+    sa.Column("threshold_hours", sa.Integer, nullable=False),
+    sa.Column("created_at", UTCDateTime(), nullable=False),
+)
+reminder_runs = sa.Table(
+    "reminder_runs",
+    metadata,
+    sa.Column("id", ID, primary_key=True),
+    sa.Column("trigger", sa.String(10), nullable=False),
+    sa.Column("operator_id", ID, sa.ForeignKey("users.id")),
+    sa.Column("rule_version", sa.Integer, nullable=False),
+    sa.Column("examined", sa.Integer, nullable=False),
+    sa.Column("sent", sa.Integer, nullable=False),
+    sa.Column("suppressed", sa.Integer, nullable=False),
+    sa.Column("enabled", sa.Boolean, nullable=False),
+    sa.Column("created_at", UTCDateTime(), nullable=False),
+)
+assistance_logs = sa.Table(
+    "assistance_logs",
+    metadata,
+    sa.Column("id", ID, primary_key=True),
+    sa.Column("actor_id", ID, sa.ForeignKey("users.id"), nullable=False),
+    sa.Column("topic", sa.String(40), nullable=False),
+    sa.Column("outcome", sa.String(20), nullable=False),
+    sa.Column("knowledge_version", sa.String(30), nullable=False),
+    sa.Column("rule_version", sa.Integer),
+    sa.Column("created_at", UTCDateTime(), nullable=False),
+)

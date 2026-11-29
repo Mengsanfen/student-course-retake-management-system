@@ -16,6 +16,7 @@ from app import services
 from app.config import Settings
 from app.database import make_engine, transaction
 from app.errors import BusinessError, missing
+from app.reminder_service import ReminderWorker
 from app.schemas import (
     Actor,
     ApiError,
@@ -59,23 +60,35 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
     settings = settings or Settings.from_env()
     owns_engine = engine is None
     engine = engine or make_engine(settings.database_url)
+    worker = (
+        ReminderWorker(engine, settings.reminder_interval_seconds)
+        if settings.reminder_scheduler_enabled
+        else None
+    )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        yield
-        if owns_engine:
-            engine.dispose()
+        if worker:
+            worker.start()
+        try:
+            yield
+        finally:
+            if worker:
+                await worker.close()
+            if owns_engine:
+                engine.dispose()
 
     app = FastAPI(
         title="高校学生课程缓考与重修管理系统",
-        version="0.4.0",
+        version="0.5.0",
         lifespan=lifespan,
-        description="M1缓考审核；M2重修与选课；M3缓考安排、版本化成绩录入与确认归档。时间为UTC，字段camelCase。",
+        description="M1缓考审核；M2重修与选课；M3考试与成绩；M4本地知识辅助、提醒、统计及规则配置。时间为UTC，字段camelCase。",
         responses={
             code: {"model": ApiError} for code in (400, 401, 403, 404, 409, 413, 422, 500, 503)
         },
     )
     app.state.engine, app.state.settings = engine, settings
+    app.state.reminder_worker = worker
     app.add_middleware(SecurityMiddleware, engine=engine, settings=settings)
 
     @app.exception_handler(BusinessError)
@@ -141,7 +154,7 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
     def health():
         with transaction(engine) as connection:
             connection.execute(text("SELECT 1"))
-        return {"status": "UP", "version": "0.4.0", "backend": "FastAPI"}
+        return {"status": "UP", "version": "0.5.0", "backend": "FastAPI"}
 
     @app.get("/api/v1/auth/csrf", tags=["认证"])
     def csrf(request: Request, response: Response):
@@ -305,6 +318,9 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
     from app.outcome_api import create_router as create_outcome_router
 
     app.include_router(create_outcome_router(engine))
+    from app.management_api import create_router as create_management_router
+
+    app.include_router(create_management_router(engine))
     return app
 
 

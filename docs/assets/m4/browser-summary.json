@@ -1,0 +1,37 @@
+{
+  "applicationVersion": "0.5.0",
+  "browserDate": "2026-11-29",
+  "schema": "retake_management_test",
+  "syntheticAgeHours": 100,
+  "manualRuns": [
+    {
+      "sent": 3,
+      "suppressed": 0,
+      "rule_version": 1
+    },
+    {
+      "sent": 0,
+      "suppressed": 3,
+      "rule_version": 1
+    }
+  ],
+  "automaticRuns": {
+    "runs": 12,
+    "sent": 0,
+    "suppressed": 36
+  },
+  "reminderEvents": 3,
+  "ruleVersions": [
+    1,
+    2,
+    3
+  ],
+  "verifiedStatistics": {
+    "deferrals": 2,
+    "retakes": 2,
+    "archived": 1,
+    "passRate": 100,
+    "averageScore": 82.25
+  },
+  "businessTablesCheckedUnchanged": 20
+}

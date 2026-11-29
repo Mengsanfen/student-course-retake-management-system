@@ -14,6 +14,7 @@ from app import models as m
 from app.config import BACKEND_ROOT, Settings
 from app.database import make_engine, transaction
 from app.manage import upgrade
+from app.rule_service import Rules
 
 
 def backup_sqlite(source: Path, destination: Path):
@@ -76,7 +77,32 @@ def sync_empty_database(source, target, upload_dir: Path):
     with transaction(target, write=True) as connection:
         for table in tables:
             if connection.scalar(select(func.count()).select_from(table)):
-                raise RuntimeError(f"Target table {table.name} is not empty; no rows overwritten.")
+                # 0004 seeds only system configuration. It is safe to replace that
+                # pristine bootstrap in an otherwise empty target, never revised rules.
+                rows = (
+                    list(connection.execute(select(table)).mappings())
+                    if table.name in {"rule_settings", "rule_revisions"}
+                    else []
+                )
+                initial = (
+                    len(rows) == 1
+                    and rows[0]["version"] == 1
+                    and Rules.model_validate(rows[0]["rules"]) == Rules()
+                )
+                if table.name == "rule_settings":
+                    initial = initial and rows[0]["updated_by"] is None
+                if table.name == "rule_revisions":
+                    initial = (
+                        initial
+                        and rows[0]["operator_id"] is None
+                        and rows[0]["reason"] == "系统演示规则初始化"
+                    )
+                if not initial:
+                    raise RuntimeError(
+                        f"Target table {table.name} is not empty; no rows overwritten."
+                    )
+        connection.execute(m.rule_revisions.delete())
+        connection.execute(m.rule_settings.delete())
         for table in tables:
             rows = snapshot[table.name]
             if rows:

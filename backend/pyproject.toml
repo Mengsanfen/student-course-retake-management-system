@@ -1,6 +1,6 @@
 [project]
 name = "retake-management-api"
-version = "0.4.0"
+version = "0.5.0"
 description = "高校学生课程缓考与重修管理系统 API"
 requires-python = ">=3.12"
 dependencies = [

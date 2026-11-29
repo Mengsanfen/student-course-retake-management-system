@@ -16,6 +16,8 @@ class Settings:
     demo_mode: bool = False
     demo_password: str = "Demo@2026"
     max_upload_bytes: int = 5 * 1024 * 1024
+    reminder_scheduler_enabled: bool = False
+    reminder_interval_seconds: int = 60
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -27,6 +29,9 @@ class Settings:
         minutes = int(os.getenv("SESSION_MINUTES", "30"))
         if not 1 <= minutes <= 1440:
             raise ValueError("SESSION_MINUTES must be between 1 and 1440")
+        interval = int(os.getenv("REMINDER_INTERVAL_SECONDS", "60"))
+        if not 5 <= interval <= 3600:
+            raise ValueError("REMINDER_INTERVAL_SECONDS must be between 5 and 3600")
         return cls(
             database_url=url,
             upload_dir=Path(os.getenv("UPLOAD_DIR", str(BACKEND_ROOT / ".uploads"))).resolve(),
@@ -34,4 +39,7 @@ class Settings:
             session_minutes=minutes,
             demo_mode=os.getenv("DEMO_MODE", "false").lower() == "true",
             demo_password=os.getenv("DEMO_PASSWORD", "Demo@2026"),
+            reminder_scheduler_enabled=os.getenv("REMINDER_SCHEDULER_ENABLED", "true").lower()
+            == "true",
+            reminder_interval_seconds=interval,
         )

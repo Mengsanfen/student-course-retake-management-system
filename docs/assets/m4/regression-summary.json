@@ -1,0 +1,25 @@
+{
+  "applicationVersion": "0.5.0",
+  "m3Baseline": "2ebf1dd47aac5922e9d8b3a11545ac178f8b1620",
+  "reports": [
+    {
+      "source": ".runtime/pytest-fastapi.xml",
+      "tests": "171",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "262.961",
+      "timestamp": "2026-11-29T13:02:04.313910+08:00"
+    },
+    {
+      "source": ".runtime/pytest-mysql.xml",
+      "tests": "171",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "269.586",
+      "timestamp": "2026-11-29T13:06:34.195921+08:00"
+    }
+  ],
+  "milestoneStatus": "awaiting user acceptance"
+}

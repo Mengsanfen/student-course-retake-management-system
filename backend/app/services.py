@@ -10,6 +10,7 @@ from app import repository as repo
 from app.config import Settings
 from app.database import transaction
 from app.errors import BusinessError, conflict, forbidden, invalid, missing
+from app.rule_service import require_deferral_window
 from app.schemas import Actor, AttachmentResult, Decision, Review, Role, Status, Submit
 from app.security import utcnow
 
@@ -123,6 +124,7 @@ def submit(engine, settings: Settings, actor: Actor, body: Submit):
             raise invalid("该课程已出分，不能申请缓考")
         if now >= offering["exam_at"]:
             raise invalid("已超过本课程的缓考申请截止时间")
+        require_deferral_window(connection, offering["exam_at"], now)
         active = connection.scalar(
             select(func.count())
             .select_from(m.applications)

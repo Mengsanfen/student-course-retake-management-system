@@ -70,7 +70,7 @@ uv run --locked --no-dev uvicorn app.main:app --host 127.0.0.1 --port 8080
 
 用户规则：每完成一个可演示功能阶段 → 自动检查及文档更新 → 用户验收 → 明确通过后commit、push。验收前不提交、不推送。验收阶段推到对应分支，是否合并main由用户决定。
 
-M1已验收并推送提交ca55e79到codex/m1-deferral-workflow。M2已验收并推送f9332ca到codex/m2-retake-workflow；当前M3分支codex/m3-arrangements-grades以此为基线，M3已于2026-11-29获用户验收及提交推送授权，后续进入M4独立开发。未自动合并main。
+M1已验收并推送提交ca55e79到codex/m1-deferral-workflow。M2已验收并推送f9332ca到codex/m2-retake-workflow；M3已验收并推送2ebf1dd到codex/m3-arrangements-grades。M4分支codex/m4-assistance-reminders以此为基线，用户于2026-11-29明确验收通过并授权提交推送。未自动合并main。
 
 提交建议：`feat: implement deferral application and approval workflow`。每次只暂存本阶段源码、文档、锁文件和迁移；检查`git diff --cached`，排除密码、数据库、上传材料、缓存和日志。保留原始研究文档作为需求来源；如后续需公开仓库，应由用户确认材料公开范围。
 
@@ -84,8 +84,8 @@ M1已验收并推送提交ca55e79到codex/m1-deferral-workflow。M2已验收并�
 - 有会话但无列表：检查账号所属院系与授课关系，不能为排错扩大权限。
 - 考试已过：这是截止规则生效，调整演示开课数据需记录；不能从前端绕过。
 - 数据表不存在：在backend执行`uv run --locked python -m app.manage upgrade`，不要用create_all绕过迁移。
-- 当前M3数据库版本为0003；M2历史版本为0002。开发脚本会升级后幂等添加学期、基础课表及3个演示重修班，不覆盖原有申请、成绩、审核或通知。升级前MySQL备份在.runtime/backups/m1-before-m2.sql。
-- 历史0001/0002的SQLite备份不能直接按当前0003模型导入：先保留原件，在副本上执行迁移，再用同版本源/目标调用同步；版本不一致会拒绝，不覆盖目标数据。
+- 当前M4数据库版本为0004；M3历史版本为0003，M2为0002。开发脚本会升级后幂等添加学期、基础课表及3个演示重修班，不覆盖原有申请、成绩、审核或通知。升级前MySQL备份在.runtime/backups/m1-before-m2.sql。
+- 历史0001/0002/0003的SQLite备份不能直接按当前0004模型导入：先保留原件，在副本上执行迁移，再用同版本源/目标调用同步；版本不一致会拒绝，不覆盖目标数据。
 - pytest或esbuild被沙盒限制：保留错误，通过工具授权运行指定检查；不关闭系统安全设置。
 
 ## 7. M3数据库与验收
@@ -93,3 +93,41 @@ M1已验收并推送提交ca55e79到codex/m1-deferral-workflow。M2已验收并�
 升级前停写并备份业务库和材料；本地M2升级备份为忽略文件.runtime/backups/m2-before-m3.sql。M3仍通过dev.ps1执行幂等upgrade和seed-demo，不注入考试或成绩。0003扩展状态约束，SQLite迁移连接临时关闭外键并在提交前检查、最后恢复；MySQL DDL不能假设整体回滚。有M3成绩或安排时降级会拒绝丢弃学业证据，须按维护流程恢复核验过的备份。详见12文档。
 
 完整验证命令仍为scripts/check.ps1 -Database both；浏览器隔离验收必须等待自动测试完成并停止测试库服务后再重跑测试。API_PROXY_TARGET可为单独的Vite进程指向8081，不修改主5173→8080代理。正式成绩在考试与成绩→成绩档案查看，原课程表分数保留。
+
+## 8. M4巡检与配置
+
+.env.example新增REMINDER_SCHEDULER_ENABLED=true、REMINDER_INTERVAL_SECONDS=60（5–3600）。dev.ps1升级至0004后启动，lifespan自动启动站内提醒扫描，运行页可检查最近成功、失败和AUTO记录。程序化测试默认不启后台任务；临时验收环境必须显式选择测试库。暂停通知用规则中的remindersEnabled，关闭整进程调度用环境参数，二者含义不同。
+
+升级前私有备份.runtime/backups/m3-before-m4.sql，旧22表逐列指纹已核对一致。0004初始化系统默认规则；空目标导入只允许替换精确的初始v1配置元数据，真实业务表或已修改配置不覆盖。通用基础资料维护和原生XLSX尚未实现，详见14文档。
+
+隔离浏览器数据准备脚本scripts/prepare_m4_acceptance.py只接受本地retake_management_test且拒绝已有申请；须在自动测试结束后运行。脚本制造100小时旧节点，仅作虚构边界样例，不代表实际观察了100小时，更不能改业务库时间。15文档记录本次浏览器结果。
+
+### 隔离重验步骤
+
+以下命令均从项目根目录运行，前提是本地依赖已安装、忽略文件backend/.env.mysql-test已配置MYSQL_TEST_DATABASE_URL，目标只能是本地retake_management_test。先停止旧的8081/5174测试服务。重新运行MySQL回归会清空专用测试库现有验收数据；保留证据后再执行，不需要停止主8080/5173服务。
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\check.ps1 -Database mysql
+.\backend\.venv\Scripts\python.exe .\scripts\prepare_m4_acceptance.py
+.\backend\.venv\Scripts\python.exe .\scripts\serve_m4_acceptance.py
+```
+
+最后一条命令保持运行，在8081提供测试API；启动脚本在导入应用前校验目标，默认强制关闭自动巡检，避免抢先发送。它不清库、不准备数据；准备脚本若提示已有申请，应检查是否漏跑回归或还开着旧服务，不手工删除业务库。生成的动态申请ID见.runtime/m4-acceptance-fixture.json。
+
+另开一个PowerShell终端，从根目录启动专用前端：
+
+```powershell
+$env:API_PROXY_TARGET = 'http://127.0.0.1:8081'
+Push-Location frontend
+try { npm run dev -- --port 5174 } finally { Pop-Location; Remove-Item Env:API_PROXY_TARGET }
+```
+
+访问http://localhost:5174/（使用localhost，与主站127.0.0.1分开Cookie），演示账号及密码与主站相同。新准备的数据在默认规则下，admin第一次手动巡检应发送3、抑制0，立即第二次发送0、抑制3；若此前已巡检或启用过自动任务，这组首次计数不再适用。学生20240002、teacher01、admin分别核对选课、审核、安排提醒，admin查看归档82.25分的统计。其余步骤按14文档。
+
+验证自动扫描时，在运行测试API的终端按Ctrl+C停止，仅重启服务，不重新准备数据：
+
+```powershell
+.\backend\.venv\Scripts\python.exe .\scripts\serve_m4_acceptance.py --scheduler
+```
+
+刷新校级运行页，应出现AUTO及最近成功；启动立即扫描一次，此后每60秒，前两次手动已发送的3项应受24小时重复间隔抑制。测试后退出账号，关闭测试页面，并在两个测试终端按Ctrl+C。自动测试期间不要同时运行这些测试服务；当前本轮证据已保留，直接再次准备会因已有申请而拒绝。

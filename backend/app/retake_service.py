@@ -5,6 +5,7 @@ from app import retake_repository as repo
 from app.database import transaction
 from app.errors import conflict, forbidden, invalid, missing
 from app.retake_schemas import ClassCreate, ConflictItem, ConflictResult, TimeSlot
+from app.rule_service import require_retake_window
 from app.schemas import Role
 from app.security import utcnow
 
@@ -36,6 +37,7 @@ def submit(engine, actor, body):
         raise invalid("申请理由需填写10–1000字有效内容")
     with transaction(engine, write=True) as connection:
         lock_student(connection, actor.id)
+        require_retake_window(connection, utcnow())
         enrollment = (
             connection.execute(
                 select(m.enrollments, m.offerings.c.course_id)

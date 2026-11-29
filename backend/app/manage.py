@@ -10,6 +10,7 @@ from app import models as m
 from app.config import BACKEND_ROOT, Settings
 from app.database import make_engine, transaction
 from app.demo_retake import seed_retake_demo
+from app.rule_service import ensure_rules
 from app.security import hash_password, utcnow
 
 
@@ -27,6 +28,7 @@ def seed_demo(engine, settings: Settings):
     if not 8 <= len(settings.demo_password.encode()) <= 72:
         raise ValueError("DEMO_PASSWORD must be 8-72 UTF-8 bytes")
     with transaction(engine, write=True) as connection:
+        ensure_rules(connection)
         if connection.scalar(select(func.count()).select_from(m.users)):
             seed_retake_demo(connection)
             return

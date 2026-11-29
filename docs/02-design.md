@@ -90,3 +90,7 @@ M1限制文件5 MiB；不得将用户路径拼接到存储目录。学生读本�
 ## 8. M3安排与成绩扩展
 
 0003新增考试当前安排与修订、重修成绩与修订、独立归档快照共5表，扩展两类申请状态。原成绩保留，归档通过最新版本确认并锁定。考试冲突使用具体日期半开区间，区别于M2周次节次；事务、ER图、字段和迁移边界见[12文档](12-m3-arrangements-grades.md)。
+
+## 9. M4辅助与管理扩展
+
+0004新增6表：rule_settings、rule_revisions、reminder_deliveries、reminder_events、reminder_runs、assistance_logs。单例配置行锁实现版本发布与扫描去重，发送通知及证据在同一事务；lifespan管理周期线程任务，失败隔离和下周期重试。统计以单条UNION ALL事实查询限定院系与申请提交时间队列，只计归档分数，详见14文档。
