@@ -98,7 +98,7 @@ def test_populated_m2_upgrade_preserves_every_column_and_foreign_keys(system):
     upgrade(engine)
     assert snapshot() == before
     with engine.connect() as connection:
-        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0004"
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0006"
         if engine.dialect.name == "sqlite":
             assert connection.scalar(text("PRAGMA foreign_keys")) == 1
             assert connection.execute(text("PRAGMA foreign_key_check")).all() == []

@@ -18,6 +18,7 @@ class Settings:
     max_upload_bytes: int = 5 * 1024 * 1024
     reminder_scheduler_enabled: bool = False
     reminder_interval_seconds: int = 60
+    advisor_ollama_model: str = ""
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -42,4 +43,5 @@ class Settings:
             reminder_scheduler_enabled=os.getenv("REMINDER_SCHEDULER_ENABLED", "true").lower()
             == "true",
             reminder_interval_seconds=interval,
+            advisor_ollama_model=os.getenv("ADVISOR_OLLAMA_MODEL", "").strip(),
         )

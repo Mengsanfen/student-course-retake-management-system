@@ -1,0 +1,45 @@
+{
+  "sqlite": {
+    "tests": 215,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 221.442,
+    "timestamp": "2026-11-30T00:37:16.919407+08:00",
+    "advisorCases": 17
+  },
+  "mysql": {
+    "tests": 215,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 231.332,
+    "timestamp": "2026-11-30T00:37:14.208802+08:00",
+    "advisorCases": 17
+  },
+  "mainDatabase": {
+    "allTablesUnchanged": true,
+    "tableCount": 30,
+    "newMigrations": false
+  },
+  "qaBusinessCounts": {
+    "deferral_applications": 2,
+    "retake_applications": 2,
+    "retake_classes": 3,
+    "retake_enrollments": 1,
+    "retake_grades": 1,
+    "master_data_audits": 7,
+    "notifications": 24
+  },
+  "qaBackupRestored": {
+    "file": ".runtime/backups/20261130-before-advisor-qa.sql",
+    "bytes": 49326,
+    "destination": "retake_management_test"
+  },
+  "model": {
+    "realInferenceTested": false,
+    "externalRequestsEnabled": false,
+    "defaultMode": "RULE_BASED",
+    "transportContractMocked": true
+  }
+}

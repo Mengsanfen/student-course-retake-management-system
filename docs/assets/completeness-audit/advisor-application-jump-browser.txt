@@ -1,0 +1,134 @@
+Browser tab: 1, Title: "知序 · 缓考与重修管理", URL: "http://localhost:5174/".
+1 AXWebArea 知序 · 缓考与重修管理, URL: localhost:5174/
+	2 container app
+		3 container
+			4 container 主导航
+				5 button 工作台
+					6 text 工作台
+				7 button 我的申请
+					8 text 我的申请
+				9 button 重修服务
+					10 text 重修服务
+				11 button 考试与成绩
+					12 text 考试与成绩
+				13 button 办事助手
+					14 text 办事助手
+				15 button 我的课程
+					16 text 我的课程
+				17 button 消息中心 3
+					18 text 消息中心
+					19 text 3
+		20 container
+			21 button 打开消息中心
+			22 text 林 林同学 学生 · 20240002
+			23 button 退出
+				24 text 退出
+		25 container
+			26 text 计算机与信息工程学院
+			27 heading 重修服务, Value: 1
+				28 text 重修服务
+			29 text 从申请到选课，查看每一步的办理情况。 RETAKE SERVICES
+			30 heading 重新出发，有序修读。, Value: 2
+				31 text 重新出发，有序修读。
+			32 text 申请通过后，选择适合你的重修班级；系统会检查课程冲突与名额。
+			33 button 新建重修申请
+			34 container
+				35 tab group
+					36 tab (selected, settable, boolean) 我的重修申请, Value: 1, ID: tab-applications
+					37 tab (selectable, settable, boolean) 重修班级, Value: 0, ID: tab-classes
+					38 tab (selectable, settable, boolean) 我的课表, Value: 0, ID: tab-timetable
+			39 container Description: 我的重修申请, ID: pane-applications
+			40 heading 重修申请 1, Value: 3
+				41 text 重修申请  1
+			42 button 刷新
+			43 container
+				44 table
+					45 row
+						46 cell
+							47 text 编号
+						48 cell
+							49 text 课程
+						50 cell
+							51 text 原成绩
+						52 cell
+							53 text 重修学期
+						54 cell
+							55 text 状态
+						56 cell
+							57 text 提交时间
+						58 cell
+							59 text 操作
+				60 table
+					61 row
+						62 cell
+							63 text #288
+						64 cell
+							65 text 程序设计基础
+						66 cell
+							67 text 52 分
+						68 cell
+							69 text 2026—2027 学年 · 第一学期
+						70 cell
+							71 text 可选重修班
+						72 cell
+							73 text 11/25 15:19
+						74 cell
+							75 container
+								76 button 详情
+								77 button 选课
+			78 text 共 1 条
+			79 button (disabled) 上一页
+			80 content list
+				81 container 第 1 页
+					82 text 1
+			83 button (disabled) 下一页
+			84 container 重修申请详情
+				85 container
+				86 container
+					87 heading 重修申请详情, Value: 2, ID: el-id-8514-11
+						88 text 重修申请详情
+					89 button 关闭此对话框
+				90 container el-id-8514-12
+					91 text 重修申请 #288
+					92 heading 程序设计基础, Value: 2
+						93 text 程序设计基础
+					94 text 可选重修班
+					95 definition list
+						96 container 申请人
+							97 text 申请人
+						98 text 林同学 · 20240002
+						99 container 所属院系
+							100 text 所属院系
+						101 text 计算机与信息工程学院
+						102 container 原课程成绩
+							103 text 原课程成绩
+						104 text 52 分
+						105 container 重修学期
+							106 text 重修学期
+						107 text 2026—2027 学年 · 第一学期
+						108 container 提交时间
+							109 text 提交时间
+						110 text 11/25 15:19
+					111 heading 申请理由, Value: 3
+						112 text 申请理由
+					113 text 本门课程原成绩未达及格标准，现申请参加本学期重修学习。
+					114 heading 办理轨迹, Value: 3
+						115 text 办理轨迹
+					116 content list
+						117 container
+							118 text 11/25 15:19
+							119 text 申请已提交
+						120 container
+							121 text 11/29 19:19
+							122 text 院系审核
+							123 text 王老师 · 审核通过
+							124 text 无补充意见
+						125 container
+							126 text 11/29 19:19
+							127 text 校教务终审
+							128 text 教务管理员 · 审核通过
+							129 text 无补充意见
+					130 button 选择重修班级
+			131 text 知序 · 高校学生课程缓考与重修管理系统
+
+The focused UI element is 85 container

@@ -102,14 +102,18 @@ def require_actor(request: Request) -> Actor:
                     m.departments.c.name.label("department_name"),
                 )
                 .join(m.departments)
-                .where(m.users.c.id == session["user_id"])
+                .where(m.users.c.id == session["user_id"], m.users.c.is_enabled.is_(True))
             )
             .mappings()
             .first()
         )
     if row is None:
         raise BusinessError(401, "UNAUTHENTICATED", "请先登录")
-    return Actor.model_validate(row)
+    actor = Actor.model_validate(row)
+    from app.validation_audit import bind_actor
+
+    bind_actor(actor)
+    return actor
 
 
 class SecurityMiddleware:
@@ -126,14 +130,15 @@ class SecurityMiddleware:
         async def send_secure(message):
             if message["type"] == "http.response.start":
                 headers = message.setdefault("headers", [])
-                headers.extend(
-                    [
-                        (b"x-content-type-options", b"nosniff"),
-                        (b"x-frame-options", b"DENY"),
-                        (b"referrer-policy", b"same-origin"),
-                        (b"cache-control", b"no-store"),
-                    ]
-                )
+                required = [
+                    (b"x-content-type-options", b"nosniff"),
+                    (b"x-frame-options", b"DENY"),
+                    (b"referrer-policy", b"same-origin"),
+                    (b"cache-control", b"no-store"),
+                ]
+                names = {key.lower() for key, value in required}
+                headers[:] = [(key, value) for key, value in headers if key.lower() not in names]
+                headers.extend(required)
             await send(message)
 
         if request.method not in {"GET", "HEAD", "OPTIONS"} and request.url.path.startswith(
@@ -156,9 +161,13 @@ class SecurityMiddleware:
                     },
                 )(scope, receive, send_secure)
             token = request.headers.get(CSRF_HEADER, "")
-            if session is None or not secrets.compare_digest(
+            csrf_valid = session is not None and secrets.compare_digest(
                 token.encode(), session["csrf_token"].encode()
-            ):
+            )
+            from app.validation_audit import check
+
+            check("CSRF_VALID", csrf_valid)
+            if not csrf_valid:
                 return await JSONResponse(
                     status_code=403,
                     content={"code": "FORBIDDEN", "message": "安全令牌已失效，请刷新重试"},

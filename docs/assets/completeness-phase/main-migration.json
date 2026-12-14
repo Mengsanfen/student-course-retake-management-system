@@ -1,0 +1,9 @@
+{
+  "target": "main",
+  "migration": "0006",
+  "oldTablesPreserved": 29,
+  "allOldColumnHashesEqual": true,
+  "newTables": [
+    "validation_audits"
+  ]
+}

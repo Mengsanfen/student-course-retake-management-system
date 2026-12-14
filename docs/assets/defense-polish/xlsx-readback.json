@@ -1,0 +1,23 @@
+{
+  "defense-rates.xlsx": {
+    "sha256": "4f91c81779342d5580639c4dd828a2e6e085661b2738389f9d84eee3d9478682",
+    "sheets": [
+      "修读率统计",
+      "筛选与口径",
+      "课程重修率标记"
+    ],
+    "units": 5,
+    "retakes": 2,
+    "rate": 0.4,
+    "format": "0.00%"
+  },
+  "defense-roster.xlsx": {
+    "sha256": "b3e21570d86f4a45e5bccc089b28ced13a0056b1427edb8d30fa6f53c804ea9a",
+    "sheets": [
+      "逐人名单",
+      "筛选与口径"
+    ],
+    "studentNumberType": "text",
+    "archivedScore": 82.25
+  }
+}

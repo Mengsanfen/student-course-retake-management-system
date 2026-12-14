@@ -10,7 +10,7 @@ from app.schemas import Role
 from app.security import utcnow
 
 log = logging.getLogger(__name__)
-KNOWLEDGE_VERSION = "demo-guide-2026-11-v1"
+KNOWLEDGE_VERSION = "demo-guide-2026-11-v2"
 
 
 def articles(rules):
@@ -66,13 +66,15 @@ def articles(rules):
             id="ALERT-01",
             title="提醒阈值与待办",
             keywords=["提醒", "超时", "待办", "催办"],
-            content=f"当前审核提醒{rules.review_timeout_hours}小时，待安排{rules.arrangement_timeout_hours}小时，待选课{rules.selection_timeout_hours}小时，选课后待录分{rules.grade_timeout_days}天，待归档{rules.archive_timeout_hours}小时；同节点同接收人至少间隔{rules.reminder_repeat_hours}小时重复提醒。提醒不自动审批或归档。",
+            content=f"当前审核提醒{rules.review_timeout_hours}小时，待安排{rules.arrangement_timeout_hours}小时，待选课{rules.selection_timeout_hours}小时，选课后待录分{rules.grade_timeout_days}天，待归档{rules.archive_timeout_hours}小时。达到阈值为一级提醒，达到{rules.warning_multiplier}倍为二级预警并抄送本院系教务，达到{rules.critical_multiplier}倍为三级严重并再抄送校教务。同节点同接收人通常至少间隔{rules.reminder_repeat_hours}小时重复提醒；升级超过历史最高等级时立即发送。提醒不自动审批或归档。",
             section="需求ALERT-01及当前规则",
         ),
     ]
 
 
-def log_result(engine, actor, topic, outcome, rule_version=None):
+def log_result(
+    engine, actor, topic, outcome, rule_version=None, *, knowledge_version=KNOWLEDGE_VERSION
+):
     # Do not persist the user's question, medical material, answers or credentials.
     try:
         with transaction(engine, write=True) as connection:
@@ -81,7 +83,7 @@ def log_result(engine, actor, topic, outcome, rule_version=None):
                     actor_id=actor.id,
                     topic=topic,
                     outcome=outcome,
-                    knowledge_version=KNOWLEDGE_VERSION,
+                    knowledge_version=knowledge_version,
                     rule_version=rule_version,
                     created_at=utcnow(),
                 )

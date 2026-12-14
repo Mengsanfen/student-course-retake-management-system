@@ -41,7 +41,7 @@ def save(client, **changes):
     )
 
 
-def stale(engine, table, aid, hours=100):
+def stale(engine, table, aid, hours=73):
     with transaction(engine, write=True) as connection:
         connection.execute(
             update(table)

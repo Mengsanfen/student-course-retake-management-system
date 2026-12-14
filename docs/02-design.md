@@ -94,3 +94,17 @@ M1限制文件5 MiB；不得将用户路径拼接到存储目录。学生读本�
 ## 9. M4辅助与管理扩展
 
 0004新增6表：rule_settings、rule_revisions、reminder_deliveries、reminder_events、reminder_runs、assistance_logs。单例配置行锁实现版本发布与扫描去重，发送通知及证据在同一事务；lifespan管理周期线程任务，失败隔离和下周期重试。统计以单条UNION ALL事实查询限定院系与申请提交时间队列，只计归档分数，详见14文档。
+
+## 10. 基础资料与XLSX扩展
+
+0005为departments/users/courses/academic_terms增加is_enabled和version，新增master_data_audits。校级维护锁与事务内去敏前后值，引用后身份和关键学业字段受保护；账号停用/重置撤销会话。XLSX复用统计查询，用SpreadsheetML原生数值/文本类型输出双表静态快照，详见16文档。
+
+## 11. 个性化选课顾问
+
+新增retake_advisor只读业务分析与advisor_model偏好适配边界。复用正式选课冲突服务，排序不改变状态机或容量事务；只写最小辅助日志，无新增迁移。输入/模型降级、权限、排序口径与数据流见19文档；原始要求整体缺口见18文档。
+
+## 12. 完善性补齐架构
+
+0006新增validation_audits，扩展notifications的category/priority/warning_level、reminder_deliveries.last_level、reminder_events.warning_level/is_escalated。历史列与规则JSON原样保留，新规则倍数默认解释为2/3。审计通过请求上下文收集条件，核心写事务提交前落库；拒绝/失败在回滚后独立落库；写审计失败禁止成功提交。
+
+completeness_reports复用教务范围，单SQL取得逐人名单与原修读队列事实，xlsx_export共享工作簿封装。两个率分母不依赖是否申请，去重后按批准状态取存在性。提醒升级与重复抑制在原单例锁下执行。数据字典、去重键、事务和审计范围详见21；新回归及迁移数据保护证据见22。

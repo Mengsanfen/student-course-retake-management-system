@@ -1,0 +1,17 @@
+{
+  "sheets": [
+    "统计汇总",
+    "筛选与口径"
+  ],
+  "deferrals": 2,
+  "retakes": 2,
+  "archived": 1,
+  "passed": 1,
+  "passRateValue": 1.0,
+  "passRateFormat": "0.00%",
+  "mean": 82.25,
+  "freeze": "A5",
+  "filter": "A4:L6",
+  "formulas": 0,
+  "bytes": 4832
+}

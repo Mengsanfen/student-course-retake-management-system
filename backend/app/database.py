@@ -37,7 +37,15 @@ def transaction(engine: Engine, *, write: bool = False) -> Iterator[Connection]:
             connection.begin()
         try:
             yield connection
+            if write:
+                from app.validation_audit import before_commit
+
+                before_commit(connection)
             connection.commit()
+            if write:
+                from app.validation_audit import after_commit
+
+                after_commit()
         except BaseException:
             connection.rollback()
             raise

@@ -65,10 +65,45 @@ decision只接受APPROVE或REJECT。REJECT的comment不可为空；comment最多
 
 M2已实现：retake-meta、retakes、retakes/{id}、retakes/{id}/reviews、retake-classes、retake-classes/{id}（PATCH）、retake-classes/{id}/conflict-check、retake-enrollments、retake-classes/{id}/students、timetable。权限、输入输出和验收见10文档；OpenAPI同步生成。
 
-M3已实现：deferral-arrangements、deferral-arrangements/{applicationId}（GET/POST）、retake-results、retake-results/{applicationId}、retake-results/{applicationId}/grades和retake-results/{applicationId}/archive。完整参数、权限、版本校验、学生成绩隐藏规则见[12文档](12-m3-arrangements-grades.md)。OpenAPI当前版本0.5.0。
+M3已实现：deferral-arrangements、deferral-arrangements/{applicationId}（GET/POST）、retake-results、retake-results/{applicationId}、retake-results/{applicationId}/grades和retake-results/{applicationId}/archive。完整参数、权限、版本校验、学生成绩隐藏规则见[12文档](12-m3-arrangements-grades.md)。OpenAPI当前版本0.6.0。
 
-M4：statistics、reports、alerts、rule-configs、users、courses管理接口。后续接口必须同步补充OpenAPI、数据范围、幂等约束和验收用例。
+M4已实现接口以第5节为准；基础资料与原生XLSX补齐见第6节。
 
 ## 5. M4已实现接口
 
 /rules（GET/PUT）、/rules/history、/reminders、/reminder-events、/reminder-runs（GET/POST）、/assistance/questions（POST）、/assistance/logs、/statistics/meta、/statistics、/statistics/export。当前规则可读，写入及审计/手动巡检仅校级；统计只限院系/校级，院系后端强制范围。字段、计时、输出和错误语义见14文档，OpenAPI同步生成。
+
+## 6. 基础资料与原生XLSX接口
+
+校级专用GET/POST /admin/{resource}、PUT /admin/{resource}/{id}，resource为users/departments/courses/terms；POST /admin/users/{id}/password；GET /admin/master-audits。写请求需CSRF、修改原因和旧版本，字段/历史保护见16文档。GET /statistics/export.xlsx与既有统计使用相同权限和筛选，返回正确MIME的原生工作簿。
+
+## 7. 个性化重修选课顾问
+
+POST /assistance/retake-advice（学生、有效会话、CSRF）：enrollmentId、termId、preferredWeekdays、avoidPeriods、question及useModel。只接受本人选课记录，返回申请资格、已有申请状态、候选班级可行性、冲突依据、偏好排序、下一步与规则/算法版本；不创建业务记录或占座。严格字段和错误语义见19文档。
+
+## 完善性补齐 API（0.7.0/0006）
+
+| 方法/路径（均在/api/v1） | 参数与权限 |
+| --- | --- |
+| GET /statistics/roster | 校级/本院系教务。departmentId/courseId/term/source(DEFERRAL或RETAKE)/status/classId/className/studentNumber/createdFrom/createdTo；page/size分页，含total/scope/generatedAt/basis |
+| GET /statistics/roster.xlsx | 同筛选同权限，导出全部匹配记录，上限10000行，超限422 |
+| GET /statistics/rates | 校级/本院系教务。departmentId/courseId/originalTerm/dimension(department/course/term)，无申请日期筛选 |
+| GET /statistics/rates.xlsx | 相同率数据与筛选，百分比以0–1数值＋百分比格式输出，含课程重修率标记表 |
+| GET /validation-audits | 校级全部/院系本院操作账号范围，page/size/outcome(PASSED/REJECTED/FAILED)，其他角色403 |
+
+率数据total和groups含populationUnits/uniqueStudents/deferralUnits/retakeUnits/deferralRate/retakeRate；率是0–100百分数或null。学期按原修读学期，分子只计批准后状态，完整定义见21。
+
+答辩完善增加 `retakeFlagRule` 和 `courseFlags`，按当前筛选汇总课程，标记为 `HIGH`、`LOW_SAMPLE` 或 `NORMAL`，详见23。名单的 `studentNumber` 匹配完整学号，`className` 匹配班级名称中的字面关键词，二者都应用于名单 XLSX。另可在 `GET /retake-classes` 使用 `className`，该筛选与授课教师范围、课程和重修学期条件共同生效。
+
+规则新增warningMultiplier默认2、criticalMultiplier默认3；三级必须大于二级；PUT /rules继续要求全部字段和expectedVersion。GET /rules/history的历史JSON不回写，旧版本缺省值按2/3解释。reminders/reminder-events新增warningLevel/isEscalated；notifications新增category/priority/warningLevel，按priority DESC、id DESC排序。
+
+validation-audits为证据表原字段输出（snake_case）：request_id/actor_id/actor_role/department_id/action/outcome/http_status/rule_version/checks/created_at；checks是有序code/passed/facts列表，未执行校验不伪造。写操作返回X-Request-ID。AUDIT_UNAVAILABLE返回503，AUDIT_CAPACITY返回422；核心业务写与成功审计原子提交。资格不符/冲突仍使用原422/409，详见21。
+
+## 8. 教务工作台接口
+
+| 方法与路径（均在 `/api/v1`） | 参数或返回值 |
+| --- | --- |
+| `GET /auth/options` | 登录前可用。仅返回 `demoMode`，前端据此决定是否显示演示账号。 |
+| `GET /workspace/overview` | 需要有效会话。返回 `deferralTotal`、`deferralPending`、`retakeTotal`、`retakePending`、`unread`。业务计数沿用原有数据范围，待办按审核节点计算，学生的待处理数含本人流程中的审核节点，未读数覆盖全部页。 |
+| `GET /deferrals`、`GET /retakes` | 保留 `page`、`size`、`pendingOnly`。新增可选 `q` 和 `status`，组合时同时生效。课程名称、课程编码、学生姓名和学号按字面关键词匹配，数字或 `#` 加数字可匹配申请编号。`status` 使用相应业务的状态枚举。 |
+| `GET /notifications` | 保留 `page`、`size`。新增可选 `category`（`NORMAL`、`TODO`、`ALERT`）和 `unreadOnly`。返回值仅含当前接收人的匹配消息，保留优先级与倒序排列。 |

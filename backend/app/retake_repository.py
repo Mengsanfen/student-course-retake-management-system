@@ -2,8 +2,10 @@ from sqlalchemy import and_, func, select, true
 
 from app import models as m
 from app.errors import forbidden, missing
+from app.repository import application_search
 from app.retake_schemas import RetakeApplication, RetakeClass, RetakeDetail, TimeSlot
 from app.schemas import Actor, Approval, Page, Role
+from app.validation_audit import check
 
 student = m.users.alias("retake_student")
 teacher = m.users.alias("class_teacher")
@@ -62,6 +64,7 @@ def get_application(connection, actor, application_id):
         or actor.role == Role.TEACHER
         and row["teacher_id"] == actor.id
     )
+    check("RETAKE_SCOPE", permitted, applicationId=row["id"])
     if not permitted:
         raise forbidden()
     return row
@@ -81,7 +84,7 @@ def detail(connection, actor, application_id):
     )
 
 
-def list_applications(connection, actor, page, size, pending):
+def list_applications(connection, actor, page, size, pending, *, query=None, status=None):
     condition = scope(actor)
     if pending:
         stage = {
@@ -93,6 +96,10 @@ def list_applications(connection, actor, page, size, pending):
             if stage
             else and_(condition, m.retakes.c.status.in_(["DEPARTMENT_REVIEW", "SCHOOL_REVIEW"]))
         )
+    if status is not None:
+        condition &= m.retakes.c.status == status
+    if query:
+        condition &= application_search(query, m.retakes.c.id, student)
     total = connection.scalar(select(func.count()).select_from(application_from).where(condition))
     rows = connection.execute(
         application_select.where(condition)
@@ -105,11 +112,13 @@ def list_applications(connection, actor, page, size, pending):
     )
 
 
-def notify(connection, recipient, title, content, application_id, now):
+def notify(connection, recipient, title, content, application_id, now, *, todo=False):
     connection.execute(
         m.notifications.insert().values(
             recipient_id=recipient,
             title=title,
+            category="TODO" if todo else "NORMAL",
+            priority=1 if todo else 0,
             content=content,
             retake_application_id=application_id,
             application_id=None,

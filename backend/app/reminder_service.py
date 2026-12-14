@@ -13,6 +13,7 @@ from app.errors import forbidden, invalid
 from app.rule_service import load_rules
 from app.schemas import Role
 from app.security import utcnow
+from app.validation_audit import audited, check, reject_if
 
 log = logging.getLogger(__name__)
 STAGES = {
@@ -27,7 +28,11 @@ STAGES = {
 
 def pending(connection, rules, now):
     users = list(
-        connection.execute(select(m.users.c.id, m.users.c.role, m.users.c.department_id)).mappings()
+        connection.execute(
+            select(m.users.c.id, m.users.c.role, m.users.c.department_id).where(
+                m.users.c.is_enabled.is_(True)
+            )
+        ).mappings()
     )
     due = []
     sources = [
@@ -50,7 +55,7 @@ def pending(connection, rules, now):
     ]
     for source, query in sources:
         rows = list(connection.execute(query.limit(10001)).mappings())
-        if len(rows) > 10000:
+        if reject_if("pending: len(rows) > 10000", (len(rows) > 10000)):
             raise invalid("待办超过演示巡检容量，请联系管理员分批处理")
         for row in rows:
             stage = row["status"]
@@ -71,17 +76,43 @@ def pending(connection, rules, now):
             elif stage == "GRADED":
                 target_role, threshold = Role.SCHOOL_ADMIN, rules.archive_timeout_hours
             age = max(0, (now - row["updated_at"]).total_seconds() / 3600)
+            check(
+                "STAGE_WITHIN_TIMEOUT",
+                age < threshold,
+                source=source,
+                applicationId=row["id"],
+                stage=stage,
+                ageHours=round(age, 8),
+                thresholdHours=threshold,
+                warningMultiplier=rules.warning_multiplier,
+                criticalMultiplier=rules.critical_multiplier,
+            )
             if age < threshold:
                 continue
+            level = (
+                3
+                if age >= threshold * rules.critical_multiplier
+                else 2
+                if age >= threshold * rules.warning_multiplier
+                else 1
+            )
             for user in users:
-                if user["id"] != target_id and not (
+                primary = user["id"] == target_id or bool(
                     target_role
                     and user["role"] == target_role
                     and (
                         target_role != Role.DEPARTMENT_ADMIN
                         or user["department_id"] == row["department_id"]
                     )
-                ):
+                )
+                escalated = bool(
+                    level >= 2
+                    and user["role"] == Role.DEPARTMENT_ADMIN
+                    and user["department_id"] == row["department_id"]
+                    or level >= 3
+                    and user["role"] == Role.SCHOOL_ADMIN
+                )
+                if not primary and not escalated:
                     continue
                 due.append(
                     dict(
@@ -96,6 +127,8 @@ def pending(connection, rules, now):
                         stageStartedAt=row["updated_at"],
                         ageHours=round(age, 2),
                         thresholdHours=threshold,
+                        warningLevel=level,
+                        isEscalated=not primary,
                         recipientId=user["id"],
                         studentName=row["student_name"],
                         courseName=row["course_name"],
@@ -110,7 +143,9 @@ def own_pending(engine, actor, page, size):
         due = [
             item for item in pending(connection, rules, utcnow()) if item["recipientId"] == actor.id
         ]
-        due.sort(key=lambda x: (-x["ageHours"], x["source"], x["applicationId"]))
+        due.sort(
+            key=lambda x: (-x["warningLevel"], -x["ageHours"], x["source"], x["applicationId"])
+        )
         return {
             "items": due[(page - 1) * size : page * size],
             "total": len(due),
@@ -122,8 +157,12 @@ def own_pending(engine, actor, page, size):
         }
 
 
+@audited("reminder_service.scan")
 def scan(engine, actor=None, *, now=None):
-    if actor is not None and actor.role != Role.SCHOOL_ADMIN:
+    if reject_if(
+        "scan: actor is not None and actor.role != Role.SCHOOL_ADMIN",
+        (actor is not None and actor.role != Role.SCHOOL_ADMIN),
+    ):
         raise forbidden()
     now = now or utcnow()
     with transaction(engine, write=True) as connection:
@@ -143,17 +182,43 @@ def scan(engine, actor=None, *, now=None):
                 .mappings()
                 .first()
             )
-            if existing and now < existing["last_sent_at"] + timedelta(
-                hours=rules.reminder_repeat_hours
+            if (
+                existing
+                and item["warningLevel"] <= existing["last_level"]
+                and now < existing["last_sent_at"] + timedelta(hours=rules.reminder_repeat_hours)
             ):
                 suppressed += 1
+                check(
+                    "REMINDER_DEDUP",
+                    True,
+                    source=item["source"],
+                    applicationId=item["applicationId"],
+                    recipientId=item["recipientId"],
+                    level=item["warningLevel"],
+                    suppressed=True,
+                )
                 continue
+            check(
+                "REMINDER_DELIVERY",
+                True,
+                source=item["source"],
+                applicationId=item["applicationId"],
+                recipientId=item["recipientId"],
+                level=item["warningLevel"],
+                ageHours=item["ageHours"],
+                thresholdHours=item["thresholdHours"],
+                escalated=item["isEscalated"],
+            )
+            label = {1: "超时提醒", 2: "超时预警", 3: "严重超时"}[item["warningLevel"]]
             content = f"巡检时《{item['courseName']}》申请 #{item['applicationId']}在{item['stageLabel']}节点已等待{item['ageHours']:.1f}小时，演示阈值{item['thresholdHours']}小时。请核对最新状态后处理。"
             notice_id = connection.execute(
                 m.notifications.insert().values(
                     recipient_id=item["recipientId"],
-                    title=f"待办提醒：{item['stageLabel']}",
+                    title=f"{label}：{item['stageLabel']}",
                     content=content,
+                    category="TODO" if item["warningLevel"] == 1 else "ALERT",
+                    priority=item["warningLevel"],
+                    warning_level=item["warningLevel"],
                     application_id=item["applicationId"] if item["source"] == "DEFERRAL" else None,
                     retake_application_id=item["applicationId"]
                     if item["source"] == "RETAKE"
@@ -167,7 +232,11 @@ def scan(engine, actor=None, *, now=None):
                 connection.execute(
                     update(m.reminder_deliveries)
                     .where(m.reminder_deliveries.c.id == delivery_id)
-                    .values(last_sent_at=now, delivery_count=existing["delivery_count"] + 1)
+                    .values(
+                        last_sent_at=now,
+                        delivery_count=existing["delivery_count"] + 1,
+                        last_level=max(existing["last_level"], item["warningLevel"]),
+                    )
                 )
             else:
                 delivery_id = connection.execute(
@@ -179,6 +248,7 @@ def scan(engine, actor=None, *, now=None):
                         recipient_id=item["recipientId"],
                         last_sent_at=now,
                         delivery_count=1,
+                        last_level=item["warningLevel"],
                     )
                 ).inserted_primary_key[0]
             connection.execute(
@@ -188,6 +258,8 @@ def scan(engine, actor=None, *, now=None):
                     rule_version=row["version"],
                     age_hours=Decimal(str(item["ageHours"])),
                     threshold_hours=item["thresholdHours"],
+                    warning_level=item["warningLevel"],
+                    is_escalated=item["isEscalated"],
                     created_at=now,
                 )
             )
@@ -250,6 +322,8 @@ def events(connection, actor, page, size):
                 "recipientName": r["recipient_name"],
                 "ageHours": float(r["age_hours"]),
                 "thresholdHours": r["threshold_hours"],
+                "warningLevel": r["warning_level"],
+                "isEscalated": r["is_escalated"],
                 "ruleVersion": r["rule_version"],
                 "createdAt": r["created_at"],
             }

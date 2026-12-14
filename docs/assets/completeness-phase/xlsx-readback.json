@@ -1,0 +1,29 @@
+{
+  "individual-roster.xlsx": {
+    "bytes": 4507,
+    "sha256": "c5b333112eb2f370de50eb0451b4e50b6cea2d9da1b5a8b22d2c2f4d17bb4685",
+    "sheets": [
+      "逐人名单",
+      "筛选与口径"
+    ],
+    "formulaCells": 0,
+    "rows": 1,
+    "studentNumberType": "s",
+    "archivedScore": 82.25
+  },
+  "population-rates.xlsx": {
+    "bytes": 4246,
+    "sha256": "cb8d03d46c7489b594c0dd63cd984403bec73dd9c73994eb23f22ddd5d9589ff",
+    "sheets": [
+      "修读率统计",
+      "筛选与口径"
+    ],
+    "formulaCells": 0,
+    "population": 10,
+    "deferralUnits": 1,
+    "retakeUnits": 2,
+    "deferralCell": 0.1,
+    "retakeCell": 0.2,
+    "numberFormat": "0.00%"
+  }
+}

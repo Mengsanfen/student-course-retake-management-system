@@ -10,6 +10,7 @@ from app.manage import upgrade
 from app.sync_database import sync_empty_database
 from tests import test_outcomes as o
 from tests import test_workflow as d
+from tests.migration_helpers import remove_new_fixture_evidence
 
 
 def test_populated_m3_upgrade_preserves_archived_scores(system, client):
@@ -21,6 +22,7 @@ def test_populated_m3_upgrade_preserves_archived_scores(system, client):
     config = Config(str(BACKEND_ROOT / "alembic.ini"))
     config.set_main_option("script_location", str(BACKEND_ROOT / "migrations"))
     engine = system[1]
+    remove_new_fixture_evidence(engine)
     with engine.connect() as connection:
         config.attributes["connection"] = connection
         command.downgrade(config, "0003")

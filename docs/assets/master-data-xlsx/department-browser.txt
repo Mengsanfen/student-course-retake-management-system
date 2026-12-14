@@ -1,0 +1,147 @@
+Browser tab: 5, Title: "知序 · 缓考与重修管理", URL: "http://localhost:5174/".
+0 AXWebArea 知序 · 缓考与重修管理, URL: localhost:5174/
+	1 container app
+		2 container
+			3 text 知序
+			4 text 教务办事空间
+			5 text ACADEMIC SERVICES
+			6 container 主导航
+				7 button 工作台
+					8 text 工作台
+				9 button 申请审核
+					10 text 申请审核
+				11 button 重修服务
+					12 text 重修服务
+				13 button 考试与成绩
+					14 text 考试与成绩
+				15 button 辅助与管理
+					16 text 辅助与管理
+				17 button 消息中心 3
+					18 text 消息中心
+					19 text 3
+			20 image
+			21 text 每一程，都有回应 清晰的流程，让学习安排
+			22 text 更从容。 缓考与重修管理系统 毕业设计 · 本地演示 v0.6
+		23 container
+			24 text 教务服务  / 辅助与管理
+			25 button 打开消息中心
+			26 text 王 王老师 院系教务 · dept01
+			27 button 退出
+				28 text 退出
+		29 container
+			30 text 计算机与信息工程学院
+			31 heading 辅助与管理, Value: 1
+				32 text 辅助与管理
+			33 text 查看办事依据、待办提醒与可解释统计。 GUIDANCE & INSIGHTS
+			34 heading 办事有依据，待办有提醒。, Value: 2
+				35 text 办事有依据，待办有提醒。
+			36 text 本地知识辅助、可解释规则与统计，让下一步更清楚。
+			37 text 本地规则与知识 · 无外部模型
+			38 tab group
+				39 tab (selectable, settable, boolean) 办事助手, Value: 0, ID: tab-assistant
+				40 tab (selectable, settable, boolean) 我的待办提醒, Value: 0, ID: tab-reminders
+				41 tab (selected, settable, boolean) 学情统计, Value: 1, ID: tab-statistics
+			42 container Description: 学情统计, ID: pane-statistics
+			43 container
+				44 text 学生院系
+				45 container
+					46 combo box (disabled, collapsed, settable) 学生院系, ID: stats-department, Secondary Actions: Expand
+					47 text 计算机与信息工程学院
+					48 image
+				49 text 课程
+				50 container
+					51 combo box (collapsed, settable) 课程, ID: stats-course, Secondary Actions: Expand
+					52 text 全部课程
+					53 image
+				54 text 学期
+				55 container
+					56 combo box (collapsed, settable) 学期, ID: stats-term, Secondary Actions: Expand
+					57 text 全部学期
+					58 image
+				59 text 分组维度
+				60 container
+					61 combo box (collapsed, settable) 分组维度, ID: stats-dimension, Secondary Actions: Expand
+					62 text 院系
+					63 image
+				64 text 申请提交开始日（北京时间）
+				65 date field (settable) 申请提交开始日（北京时间）, Value: 2099-01-01, ID: stats-from
+					66 container
+						67 stepper
+						68 stepper
+						69 stepper
+					70 pop up button 显示日期选择器 显示日期选择器
+				71 text 申请提交结束日（含当天）
+				72 date field (settable) 申请提交结束日（含当天）, ID: stats-to
+					73 container
+						74 stepper
+						75 stepper
+						76 stepper
+					77 pop up button 显示日期选择器 显示日期选择器
+				78 button 应用筛选
+			79 text 已加载范围：计算机与信息工程学院
+			80 text 2026/11/29 19:27 生成
+			81 link Description: 导出当前筛选 CSV, Value: localhost:5174/api/v1/statistics/export?dimension=department&departmentId=1&createdFrom=2099-01-01T00%3A00%3A00%2B08%3A00
+			82 link Description: 导出原生 XLSX, Value: localhost:5174/api/v1/statistics/export.xlsx?dimension=department&departmentId=1&createdFrom=2099-01-01T00%3A00%3A00%2B08%3A00
+			83 container
+				84 text 统计简报 · 本地模板 计算机与信息工程学院范围内共0份缓考申请、0份重修申请，待审核0份。已有0份重修成绩归档，及格0份。 数值来自同一统计结果，无外部模型生成。
+			85 container
+				86 text 缓考申请 0 通过 0 份
+			87 container
+				88 text 重修申请 0 已选课 0 份
+			89 container
+				90 text 待审核 0 申请记录数
+			91 container
+				92 text 已归档重修成绩 0 及格 0 份
+			93 container
+				94 text 归档通过率 — 分母 0 份归档
+			95 container
+				96 text 归档均分 — 不含待确认分数
+			97 heading 分组明细, Value: 3
+				98 text 分组明细
+			99 container
+				100 table
+					101 row
+						102 cell
+							103 text 分组
+						104 cell
+							105 text 缓考
+						106 cell
+							107 text 重修
+						108 cell
+							109 text 待审核
+						110 cell
+							111 text 归档
+						112 cell
+							113 text 通过率 / 归档分母
+						114 cell
+							115 text 归档均分
+				157 container
+					158 table
+					159 text 当前筛选暂无申请记录
+			132 container
+				133 heading 归档成绩分布 · 0 份, Value: 3
+					160 text 归档成绩分布 · 0 份
+				135 text 0–59.99 分 0 60–69.99 分 0 70–79.99 分 0 80–89.99 分 0 90–100 分 0
+			136 container
+				137 heading 统计口径, Value: 3
+					138 text 统计口径
+				139 content list
+					140 container
+						141 AXListMarker •
+						142 text 按申请提交时间筛选队列，左闭右开；无时间筛选时为全部申请。
+					143 container
+						144 AXListMarker •
+						145 text 按申请记录计数，驳回后重提分别计数；不等同于去重学生人数。
+					146 container
+						147 AXListMarker •
+						148 text 已选课包含待录分、待归档和已归档；缓考通过包含已安排。
+					149 container
+						150 AXListMarker •
+						151 text 分数仅取该队列当前已归档的重修成绩；通过率分母为归档成绩数，及格线60分。
+					152 container
+						153 AXListMarker •
+						154 text 未归档成绩不计入均分或通过率；无归档样本时返回空值，零分保留。
+				155 text CSV和XLSX使用已加载筛选参数；XLSX含统计汇总、成绩分布与筛选口径，均为静态快照。导出时重新查询，若期间业务有变化，数值以导出时为准。
+			156 text 知序 · 高校学生课程缓考与重修管理系统 信息有据，办理有序。
+
+The focused UI element is 78 button 应用筛选

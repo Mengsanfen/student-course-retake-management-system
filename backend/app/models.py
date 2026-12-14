@@ -146,6 +146,28 @@ academic_terms = sa.Table(
     sa.Column("week_count", sa.Integer, nullable=False),
     sa.CheckConstraint("week_count BETWEEN 1 AND 30", name="ck_term_weeks"),
 )
+
+# Versioned master records retain identity and references when disabled.
+for master_table in (departments, users, courses, academic_terms):
+    master_table.append_column(
+        sa.Column("is_enabled", sa.Boolean, nullable=False, server_default=sa.true())
+    )
+    master_table.append_column(sa.Column("version", sa.Integer, nullable=False, server_default="1"))
+
+master_audits = sa.Table(
+    "master_data_audits",
+    metadata,
+    sa.Column("id", ID, primary_key=True),
+    sa.Column("resource", sa.String(20), nullable=False),
+    sa.Column("record_id", ID, nullable=False),
+    sa.Column("action", sa.String(20), nullable=False),
+    sa.Column("before_values", sa.JSON),
+    sa.Column("after_values", sa.JSON, nullable=False),
+    sa.Column("reason", sa.String(500), nullable=False),
+    sa.Column("operator_id", ID, sa.ForeignKey("users.id"), nullable=False),
+    sa.Column("created_at", UTCDateTime(), nullable=False),
+    sa.Index("idx_master_audit", "resource", "record_id", "id"),
+)
 offering_slots = sa.Table(
     "offering_time_slots",
     metadata,
@@ -411,4 +433,37 @@ assistance_logs = sa.Table(
     sa.Column("knowledge_version", sa.String(30), nullable=False),
     sa.Column("rule_version", sa.Integer),
     sa.Column("created_at", UTCDateTime(), nullable=False),
+)
+
+# Completeness phase: priority, escalation snapshots and validation traces.
+for column in (
+    sa.Column("category", sa.String(10), nullable=False, server_default="NORMAL"),
+    sa.Column("priority", sa.Integer, nullable=False, server_default="0"),
+    sa.Column("warning_level", sa.Integer, nullable=False, server_default="0"),
+):
+    notifications.append_column(column)
+reminder_deliveries.append_column(
+    sa.Column("last_level", sa.Integer, nullable=False, server_default="1")
+)
+reminder_events.append_column(
+    sa.Column("warning_level", sa.Integer, nullable=False, server_default="1")
+)
+reminder_events.append_column(
+    sa.Column("is_escalated", sa.Boolean, nullable=False, server_default=sa.false())
+)
+validation_audits = sa.Table(
+    "validation_audits",
+    metadata,
+    sa.Column("id", ID, primary_key=True),
+    sa.Column("request_id", sa.String(36), nullable=False),
+    sa.Column("actor_id", ID, sa.ForeignKey("users.id")),
+    sa.Column("actor_role", sa.String(30)),
+    sa.Column("department_id", ID, sa.ForeignKey("departments.id")),
+    sa.Column("action", sa.String(100), nullable=False),
+    sa.Column("outcome", sa.String(10), nullable=False),
+    sa.Column("http_status", sa.Integer, nullable=False),
+    sa.Column("rule_version", sa.Integer),
+    sa.Column("checks", sa.JSON, nullable=False),
+    sa.Column("created_at", UTCDateTime(), nullable=False),
+    sa.Index("idx_validation_scope", "department_id", "id"),
 )

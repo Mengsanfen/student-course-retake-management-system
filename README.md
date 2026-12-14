@@ -4,11 +4,11 @@
 
 ## 当前阶段
 
-M1–M3均已验收推送；M3提交2ebf1dd位于codex/m3-arrangements-grades。M4在codex/m4-assistance-reminders实现本地知识辅助、超时站内提醒、学情统计/CSV与版本化规则配置，用户已于2026-11-29验收通过并授权提交推送；基础资料管理与原生XLSX随后独立开发验收。
+M1–M4 已分别验收并推送，M4 提交为 `d84a7af`。用户已验收当前功能分支 `codex/m4-master-data-xlsx` 的阶段成果，范围包括基础资料管理、原生 XLSX、个性化重修选课顾问、完善性补齐及答辩工作台。流程和测试记录见 [教务工作台与操作体验验证](docs/24-campus-workspace.md)，与原始要求的核查见 [完善性核查](docs/18-completeness-audit.md)。
 
 ## 技术方案
 
-用户已确认采用FastAPI，详见[AI扩展与技术选型](docs/08-ai-and-stack-decision.md)。当前M4开发版为0.5.0，演示业务规则已确认可先推进。
+当前版本为 0.7.0，数据库迁移为 0006，按已确认的演示规则运行。逐人名单 XLSX、三级预警与消息优先级、校验审计、缓考率及重修率的口径和测试分别见 [完善性实现](docs/21-completeness-implementation.md) 和 [测试报告](docs/22-completeness-test-report.md)。
 
 - 后端：Python 3.12+、FastAPI、Pydantic、SQLAlchemy 2、Alembic、Uvicorn。
 - 前端：Vue 3、TypeScript、Vite、Element Plus。
@@ -46,6 +46,15 @@ powershell -ExecutionPolicy Bypass -File .\scripts\dev.ps1 -Target frontend
 | [M3测试记录](docs/13-m3-test-report.md) | 双数据库回归、迁移保留核对、浏览器证据与边界 |
 | [M4设计与验收](docs/14-m4-assistance-management.md) | 本地辅助、提醒路由与去重、统计口径、规则版本及API |
 | [M4测试记录](docs/15-m4-test-report.md) | 双数据库回归、后台重试、浏览器及迁移证据 |
+| [基础资料与XLSX设计](docs/16-master-data-xlsx.md) | 四类资料、身份/历史保护、审计、原生工作簿及验收 |
+| [基础资料与XLSX测试](docs/17-master-data-xlsx-test-report.md) | 双库回归、升级保留、文件和浏览器证据 |
+| [原始要求符合性核查](docs/18-completeness-audit.md) | 逐项覆盖、明确缺口和补齐顺序 |
+| [个性化重修选课顾问](docs/19-retake-advisor.md) | 资格、冲突、偏好建议、模型适配边界及验收 |
+| [完善性与顾问测试](docs/20-advisor-test-report.md) | 顾问阶段历史回归与浏览器证据 |
+| [完善性补齐设计与验收](docs/21-completeness-implementation.md) | 逐人名单、分级预警、校验审计、缓考率/重修率 |
+| [完善性补齐测试](docs/22-completeness-test-report.md) | 11 月 30 日双库回归、迁移保护、浏览器与 XLSX 解析证据 |
+| [答辩完善与兼容性验证](docs/23-defense-polish-test-report.md) | 高重修率标记、名单搜索、窄屏、浏览器与 Excel/WPS 实测 |
+| [教务工作台与操作体验验证](docs/24-campus-workspace.md) | 高校教务流程参考、角色导航、操作反馈和用户验收步骤 |
 | [变更记录](CHANGELOG.md) | 每阶段交付内容及验收状态 |
 
 启动方式、演示账号和验收流程见开发文档与迭代文档。所有演示数据均为虚构数据。请勿上传真实医疗证明到演示环境。

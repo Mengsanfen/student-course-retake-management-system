@@ -11,6 +11,8 @@ const emit = defineEmits<{ changed: []; startApplication: [] }>()
 const rows = ref<RetakeClass[]>([])
 const total = ref(0)
 const page = ref(1)
+const classKeyword = ref('')
+const appliedKeyword = ref('')
 const selectedId = ref<number | undefined>(props.initialApplicationId ?? undefined)
 const busy = ref(false)
 const error = ref('')
@@ -31,10 +33,17 @@ const editBusy = ref(false)
 async function load() {
   busy.value = true; error.value = ''
   const selected = props.applications.find(a => a.id === selectedId.value)
-  const filter = selected ? `&termId=${selected.termId}&courseId=${selected.courseId}` : ''
-  try { const data = await request<Page<RetakeClass>>(`/retake-classes?page=${page.value}&size=12${filter}`); rows.value = data.items; total.value = data.total }
+  const query = new URLSearchParams({ page: String(page.value), size: '12' })
+  if (selected) { query.set('termId', String(selected.termId)); query.set('courseId', String(selected.courseId)) }
+  if (appliedKeyword.value) query.set('className', appliedKeyword.value)
+  try { const data = await request<Page<RetakeClass>>(`/retake-classes?${query}`); rows.value = data.items; total.value = data.total }
   catch (e) { error.value = e instanceof Error ? e.message : '班级加载失败' }
   finally { busy.value = false }
+}
+function searchClasses() {
+  appliedKeyword.value = classKeyword.value.trim()
+  page.value = 1
+  void load()
 }
 watch(selectedId, () => { page.value = 1; void load() })
 watch(() => props.initialApplicationId, value => { selectedId.value = value ?? undefined })
@@ -72,6 +81,11 @@ async function created() { showCreate.value = false; page.value = 1; await load(
 </script>
 <template>
   <section class="m2-catalog" v-loading="busy"><div class="m2-toolbar"><div v-if="actor.role === 'STUDENT'" class="m2-selection"><label for="retake-approved">用于选课的已通过申请</label><el-select id="retake-approved" v-model="selectedId" placeholder="先完成重修申请与审核" clearable aria-label="用于选课的已通过申请"><el-option v-for="application in applications" :key="application.id" :value="application.id" :label="`${application.courseName} · #${application.id} · ${application.term}`" /></el-select><el-button v-if="!applications.length" @click="emit('startApplication')">申请重修</el-button></div><p v-else class="muted">{{ actor.role === 'TEACHER' ? '以下是你负责的重修班级，可查看已选课学生。' : '开班信息与实际选课人数同步，暂停选课会保留名册。' }}</p><div class="m2-toolbar-actions"><el-button @click="load">刷新班级</el-button><el-button v-if="actor.role === 'SCHOOL_ADMIN'" type="primary" @click="showCreate = true">开设重修班</el-button></div></div>
+    <form class="class-search" @submit.prevent="searchClasses">
+      <label for="retake-class-search">班级名称</label>
+      <el-input id="retake-class-search" v-model="classKeyword" maxlength="80" placeholder="输入关键词，例如周六班" clearable @clear="searchClasses" />
+      <el-button native-type="submit" :loading="busy">筛选班级</el-button>
+    </form>
     <el-alert v-if="error" type="error" :title="error" :closable="false" show-icon />
     <div class="m2-class-grid"><article v-for="target in rows" :key="target.id" class="panel m2-class-card"><div class="m2-class-card-top"><span>{{ target.courseCode }}</span><el-tag :type="target.status === 'CLOSED' ? 'info' : target.enrolledCount >= target.capacity ? 'warning' : 'success'">{{ target.status === 'CLOSED' ? '暂停选课' : target.enrolledCount >= target.capacity ? '已满员' : '可选课' }}</el-tag></div><h3>{{ target.name }}</h3><p class="m2-class-term">{{ target.term }}</p><div class="m2-class-info"><span>授课教师 <b>{{ target.teacherName }}</b></span><span>教室 <b>{{ target.room }}</b></span></div><div class="m2-time-list"><p v-for="(slot, index) in target.slots" :key="index">{{ slotLabel(slot) }}</p></div><div class="m2-capacity"><span>已选 {{ target.enrolledCount }} / {{ target.capacity }} 人</span><div><i :style="{ width: `${Math.min(100, target.enrolledCount / target.capacity * 100)}%` }"></i></div></div><div class="m2-class-actions"><el-button v-if="actor.role === 'STUDENT'" type="primary" plain :disabled="!selectedId" @click="inspect(target)">检查时间与名额</el-button><el-button v-else @click="openRoster(target)">查看学生名单</el-button><el-button v-if="actor.role === 'SCHOOL_ADMIN'" text @click="edit(target)">调整班级</el-button></div></article></div><el-empty v-if="!rows.length && !busy" description="暂无符合条件的重修班级" /><div class="pagination"><el-pagination v-model:current-page="page" :total="total" :page-size="12" layout="total, prev, pager, next" @current-change="load" /></div>
   </section>

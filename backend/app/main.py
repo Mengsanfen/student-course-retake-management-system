@@ -1,17 +1,18 @@
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, File, Form, Header, Query, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
-from sqlalchemy import Engine, delete, select, text, update
+from sqlalchemy import Engine, delete, func, select, text, update
 from sqlalchemy.exc import IntegrityError, OperationalError
 from starlette.exceptions import HTTPException
 
 from app import models as m
 from app import repository as repo
+from app import retake_repository as retakes
 from app import services
 from app.config import Settings
 from app.database import make_engine, transaction
@@ -27,6 +28,8 @@ from app.schemas import (
     Notice,
     Page,
     Review,
+    Role,
+    Status,
     Submit,
 )
 from app.security import (
@@ -80,9 +83,9 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
 
     app = FastAPI(
         title="高校学生课程缓考与重修管理系统",
-        version="0.5.0",
+        version="0.7.0",
         lifespan=lifespan,
-        description="M1缓考审核；M2重修与选课；M3考试与成绩；M4本地知识辅助、提醒、统计及规则配置。时间为UTC，字段camelCase。",
+        description="M1缓考审核；M2重修与选课；M3考试与成绩；M4本地知识辅助、提醒、统计及规则配置；基础资料维护和原生XLSX。时间为UTC，字段camelCase。",
         responses={
             code: {"model": ApiError} for code in (400, 401, 403, 404, 409, 413, 422, 500, 503)
         },
@@ -90,6 +93,9 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
     app.state.engine, app.state.settings = engine, settings
     app.state.reminder_worker = worker
     app.add_middleware(SecurityMiddleware, engine=engine, settings=settings)
+    from app.validation_audit import ValidationAuditMiddleware
+
+    app.add_middleware(ValidationAuditMiddleware, engine=engine)
 
     @app.exception_handler(BusinessError)
     async def business_error(request, error):
@@ -99,6 +105,9 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request, error):
+        from app.validation_audit import check
+
+        check("DTO_ACCEPTED", False, errorCount=len(error.errors()))
         fields = ", ".join(str(item["loc"][-1]) for item in error.errors()[:4])
         return JSONResponse(
             status_code=400,
@@ -154,7 +163,11 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
     def health():
         with transaction(engine) as connection:
             connection.execute(text("SELECT 1"))
-        return {"status": "UP", "version": "0.5.0", "backend": "FastAPI"}
+        return {"status": "UP", "version": "0.7.0", "backend": "FastAPI"}
+
+    @app.get("/api/v1/auth/options", tags=["认证"])
+    def auth_options():
+        return {"demoMode": settings.demo_mode}
 
     @app.get("/api/v1/auth/csrf", tags=["认证"])
     def csrf(request: Request, response: Response):
@@ -181,9 +194,18 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
                 .first()
             )
         valid = verify_password(password, account["password_hash"] if account else DUMMY_HASH)
-        if account is None or not valid:
+        if account is None or not valid or not account["is_enabled"]:
             raise BusinessError(401, "BAD_CREDENTIALS", "账号或密码错误")
         with transaction(engine, write=True) as connection:
+            current = (
+                connection.execute(
+                    select(m.users).where(m.users.c.id == account["id"]).with_for_update()
+                )
+                .mappings()
+                .one()
+            )
+            if not current["is_enabled"] or current["password_hash"] != account["password_hash"]:
+                raise BusinessError(401, "BAD_CREDENTIALS", "账号或密码错误")
             # Recheck under the write transaction: a concurrent logout/login cannot revive a session.
             old_hash = hash_token(request.cookies.get(COOKIE_NAME, ""))
             old = (
@@ -230,9 +252,56 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
         page: PageNumber = 1,
         size: PageSize = 20,
         pending_only: Annotated[bool, Query(alias="pendingOnly")] = False,
+        q: Annotated[str | None, Query(max_length=80)] = None,
+        status: Status | None = None,
     ):
         with transaction(engine) as connection:
-            return repo.list_applications(connection, actor, page, size, pending_only)
+            return repo.list_applications(
+                connection, actor, page, size, pending_only, query=q, status=status
+            )
+
+    @app.get("/api/v1/workspace/overview", tags=["工作台"])
+    def workspace_overview(actor: ActorDependency):
+        def count(source, *conditions):
+            return select(func.count()).select_from(source).where(*conditions).scalar_subquery()
+
+        deferral_stage = (
+            m.applications.c.status.in_(
+                [Status.TEACHER_REVIEW, Status.DEPARTMENT_REVIEW, Status.SCHOOL_REVIEW]
+            )
+            if actor.role == Role.STUDENT
+            else m.applications.c.status == repo.stage_for(actor)
+        )
+        retake_stages = {
+            Role.STUDENT: ["DEPARTMENT_REVIEW", "SCHOOL_REVIEW"],
+            Role.TEACHER: [],
+            Role.DEPARTMENT_ADMIN: ["DEPARTMENT_REVIEW"],
+            Role.SCHOOL_ADMIN: ["SCHOOL_REVIEW"],
+        }
+        with transaction(engine) as connection:
+            return dict(
+                connection.execute(
+                    select(
+                        count(repo.application_from, repo.scope(actor)).label("deferralTotal"),
+                        count(repo.application_from, repo.scope(actor), deferral_stage).label(
+                            "deferralPending"
+                        ),
+                        count(retakes.application_from, retakes.scope(actor)).label("retakeTotal"),
+                        count(
+                            retakes.application_from,
+                            retakes.scope(actor),
+                            m.retakes.c.status.in_(retake_stages[actor.role]),
+                        ).label("retakePending"),
+                        count(
+                            m.notifications,
+                            m.notifications.c.recipient_id == actor.id,
+                            m.notifications.c.is_read.is_(False),
+                        ).label("unread"),
+                    )
+                )
+                .mappings()
+                .one()
+            )
 
     @app.get("/api/v1/deferrals/{application_id}", response_model=Detail, tags=["缓考"])
     def detail(application_id: int, actor: ActorDependency):
@@ -286,9 +355,17 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
         )
 
     @app.get("/api/v1/notifications", response_model=Page[Notice], tags=["通知"])
-    def notices(actor: ActorDependency, page: PageNumber = 1, size: PageSize = 20):
+    def notices(
+        actor: ActorDependency,
+        page: PageNumber = 1,
+        size: PageSize = 20,
+        category: Literal["NORMAL", "TODO", "ALERT"] | None = None,
+        unread_only: Annotated[bool, Query(alias="unreadOnly")] = False,
+    ):
         with transaction(engine) as connection:
-            return repo.list_notices(connection, actor, page, size)
+            return repo.list_notices(
+                connection, actor, page, size, category=category, unread=unread_only
+            )
 
     @app.post(
         "/api/v1/notifications/{notice_id}/read", status_code=204, tags=["通知"], dependencies=WRITE
@@ -319,8 +396,10 @@ def create_app(settings: Settings | None = None, *, engine: Engine | None = None
 
     app.include_router(create_outcome_router(engine))
     from app.management_api import create_router as create_management_router
+    from app.master_data import create_router as create_master_router
 
     app.include_router(create_management_router(engine))
+    app.include_router(create_master_router(engine))
     return app
 
 

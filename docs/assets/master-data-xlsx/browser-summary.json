@@ -1,0 +1,59 @@
+{
+  "schema": "retake_management_test",
+  "masterAuditRows": 7,
+  "actions": [
+    {
+      "resource": "departments",
+      "action": "CREATE",
+      "record_id": 3
+    },
+    {
+      "resource": "departments",
+      "action": "UPDATE",
+      "record_id": 3
+    },
+    {
+      "resource": "departments",
+      "action": "UPDATE",
+      "record_id": 3
+    },
+    {
+      "resource": "courses",
+      "action": "CREATE",
+      "record_id": 5
+    },
+    {
+      "resource": "terms",
+      "action": "CREATE",
+      "record_id": 935
+    },
+    {
+      "resource": "users",
+      "action": "UPDATE",
+      "record_id": 3
+    },
+    {
+      "resource": "users",
+      "action": "UPDATE",
+      "record_id": 3
+    }
+  ],
+  "deferrals": 2,
+  "retakes": 2,
+  "archiveScore": "82.25",
+  "mainBusiness": {
+    "originalTablesChecked": 26,
+    "oldColumnsUnchanged": true,
+    "excludedExpectedMutableTables": [
+      "auth_sessions",
+      "reminder_runs"
+    ],
+    "masterAuditRows": 0,
+    "ruleVersion": 1,
+    "notifications": 7
+  },
+  "browserConsoleErrors": 0,
+  "browserScreenshots": "capture unavailable; DOM records saved",
+  "nativeOfficeVerification": "not completed; minimized window could not be restored by automation",
+  "xlsxPreview": "read-only openpyxl/Pillow preview, not Excel/WPS screenshot"
+}

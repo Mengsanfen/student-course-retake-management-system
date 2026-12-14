@@ -10,10 +10,11 @@ from app.database import transaction
 from app.errors import conflict, forbidden, invalid
 from app.schemas import Role
 from app.security import utcnow
+from app.validation_audit import audited, reject_if
 
 
 def require_text(value, label):
-    if len(value.strip()) < 2:
+    if reject_if("require_text: len(value.strip()) < 2", (len(value.strip()) < 2)):
         raise invalid(f"{label}至少填写2字有效内容")
     return value.strip()
 
@@ -23,12 +24,13 @@ def intervals_overlap(start, end, other_start, other_end):
     return start < other_end and other_start < end
 
 
+@audited("outcome_service.arrange")
 def arrange(engine, actor, application_id, body):
-    if actor.role != Role.SCHOOL_ADMIN:
+    if reject_if("arrange: actor.role != Role.SCHOOL_ADMIN", (actor.role != Role.SCHOOL_ADMIN)):
         raise forbidden()
     reason = require_text(body.reason, "安排或调整说明")
     room = body.room.strip().upper()
-    if not room:
+    if reject_if("arrange: not room", (not room)):
         raise invalid("教室不能为空")
     start = body.starts_at.astimezone(UTC)
     end = start + timedelta(minutes=body.duration_minutes)
@@ -49,18 +51,32 @@ def arrange(engine, actor, application_id, body):
         row = dr.get_application(connection, actor, application_id)
         detail = repo.exam_detail(connection, actor, application_id)
         current = detail.arrangement
-        if body.expected_version != (current.version if current else 0):
+        if reject_if(
+            "arrange: body.expected_version != (current.version if current else 0)",
+            (body.expected_version != (current.version if current else 0)),
+        ):
             raise conflict("考试安排已更新，请刷新后重试")
         now = utcnow()
-        if start <= now:
+        if reject_if("arrange: start <= now", (start <= now)):
             raise invalid("缓考时间必须晚于当前时间")
-        if start < detail.original_exam_at + timedelta(minutes=120):
+        if reject_if(
+            "arrange: start < detail.original_exam_at + timedelta(minutes=120)",
+            (start < detail.original_exam_at + timedelta(minutes=120)),
+        ):
             raise invalid("缓考须安排在原考试结束后（原考试演示时长120分钟）")
-        if current and current.starts_at <= now:
+        if reject_if(
+            "arrange: current and current.starts_at <= now", (current and current.starts_at <= now)
+        ):
             raise conflict("考试已开始，不能再调整安排")
-        if current and (start, end, room) == (current.starts_at, current.ends_at, current.room):
+        if reject_if(
+            "arrange: current and (start, end, room) == (current.starts_at, current.ends_at, current.room)",
+            (current and (start, end, room) == (current.starts_at, current.ends_at, current.room)),
+        ):
             raise conflict("考试安排没有变化")
-        if row["status"] not in ("APPROVED", "SCHEDULED"):
+        if reject_if(
+            'arrange: row["status"] not in ("APPROVED", "SCHEDULED")',
+            (row["status"] not in ("APPROVED", "SCHEDULED")),
+        ):
             raise conflict("仅审核通过的申请可安排缓考")
         # Existing dated deferral exams: student, teacher and room occupancy.
         existing = connection.execute(
@@ -82,7 +98,7 @@ def arrange(engine, actor, application_id, body):
                 labels.append("任课教师")
             if exam["room"].upper() == room:
                 labels.append("教室")
-            if labels:
+            if reject_if("arrange: labels", (labels)):
                 raise conflict(
                     f"{'、'.join(labels)}与缓考申请 #{exam['application_id']} 的考试安排冲突"
                 )
@@ -98,7 +114,14 @@ def arrange(engine, actor, application_id, body):
             )
         ).all()
         for exam in regular:
-            if intervals_overlap(start, end, exam.exam_at, exam.exam_at + timedelta(minutes=120)):
+            if reject_if(
+                "arrange: intervals_overlap(start, end, exam.exam_at, exam.exam_at + timedelta(minutes=120))",
+                (
+                    intervals_overlap(
+                        start, end, exam.exam_at, exam.exam_at + timedelta(minutes=120)
+                    )
+                ),
+            ):
                 raise conflict(f"学生或任课教师与《{exam.name}》的原考试时间冲突")
         version = body.expected_version + 1
         values = dict(
@@ -152,7 +175,7 @@ def arrange(engine, actor, application_id, body):
 
 def lock_result(connection, actor, application_id):
     initial = rr.get_application(connection, actor, application_id)
-    if initial["class_id"] is None:
+    if reject_if('lock_result: initial["class_id"] is None', (initial["class_id"] is None)):
         raise conflict("重修申请尚未完成选课")
     # Same class lock used by enrollment; then application, then its unique grade.
     connection.execute(
@@ -181,17 +204,27 @@ def lock_result(connection, actor, application_id):
     return row, enrollment_id, grade
 
 
+@audited("outcome_service.record_grade")
 def record_grade(engine, actor, application_id, body):
-    if actor.role != Role.TEACHER:
+    if reject_if("record_grade: actor.role != Role.TEACHER", (actor.role != Role.TEACHER)):
         raise forbidden()
     reason = require_text(body.reason, "录入或更正说明")
     with transaction(engine, write=True) as connection:
         row, enrollment_id, grade = lock_result(connection, actor, application_id)
-        if row["status"] not in ("ENROLLED", "GRADED"):
+        if reject_if(
+            'record_grade: row["status"] not in ("ENROLLED", "GRADED")',
+            (row["status"] not in ("ENROLLED", "GRADED")),
+        ):
             raise conflict("成绩已归档并锁定，不能修改")
-        if body.expected_version != (grade["version"] if grade else 0):
+        if reject_if(
+            'record_grade: body.expected_version != (grade["version"] if grade else 0)',
+            (body.expected_version != (grade["version"] if grade else 0)),
+        ):
             raise conflict("成绩版本已更新，请刷新详情后重试")
-        if grade and grade["score"] == body.score:
+        if reject_if(
+            'record_grade: grade and grade["score"] == body.score',
+            (grade and grade["score"] == body.score),
+        ):
             raise conflict("成绩没有变化")
         version, now = body.expected_version + 1, utcnow()
         values = dict(score=body.score, version=version, updated_by=actor.id, updated_at=now)
@@ -230,19 +263,29 @@ def record_grade(engine, actor, application_id, body):
                 f"{row['student_name']}的《{row['course_name']}》成绩已更新至v{version}，请核对后归档。",
                 application_id,
                 now,
+                todo=True,
             )
         return repo.result_detail(connection, actor, application_id)
 
 
+@audited("outcome_service.archive_grade")
 def archive_grade(engine, actor, application_id, body):
-    if actor.role != Role.SCHOOL_ADMIN:
+    if reject_if(
+        "archive_grade: actor.role != Role.SCHOOL_ADMIN", (actor.role != Role.SCHOOL_ADMIN)
+    ):
         raise forbidden()
     comment = require_text(body.comment, "归档意见")
     with transaction(engine, write=True) as connection:
         row, _, grade = lock_result(connection, actor, application_id)
-        if row["status"] != "GRADED" or grade is None:
+        if reject_if(
+            'archive_grade: row["status"] != "GRADED" or grade is None',
+            (row["status"] != "GRADED" or grade is None),
+        ):
             raise conflict("仅教师已录入、尚未归档的成绩可确认归档")
-        if body.expected_version != grade["version"]:
+        if reject_if(
+            'archive_grade: body.expected_version != grade["version"]',
+            (body.expected_version != grade["version"]),
+        ):
             raise conflict("教师已更新成绩，请重新核对最新版本后归档")
         now = utcnow()
         teacher_name = connection.scalar(

@@ -1,0 +1,89 @@
+{
+  "final-sqlite": {
+    "tests": 230,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 314.816,
+    "timestamp": "2026-11-30T14:39:20.100063+08:00"
+  },
+  "final-mysql": {
+    "tests": 230,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 310.401,
+    "timestamp": "2026-11-30T14:39:30.127852+08:00"
+  },
+  "delta-sqlite": {
+    "tests": 15,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 22.305,
+    "timestamp": "2026-11-30T14:45:09.799907+08:00"
+  },
+  "delta-mysql": {
+    "tests": 15,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 22.241,
+    "timestamp": "2026-11-30T14:45:05.799300+08:00"
+  },
+  "ui-final-sqlite": {
+    "tests": 15,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 27.662,
+    "timestamp": "2026-11-30T15:06:17.992397+08:00"
+  },
+  "knowledge-final": {
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 10.682,
+    "timestamp": "2026-11-30T15:07:55.745180+08:00"
+  },
+  "mainDatabase": {
+    "migration": "0006",
+    "oldTables": 29,
+    "allOldColumnsUnchanged": true,
+    "mainNotUsedForTests": true
+  },
+  "qa": {
+    "backupBytes": 51526,
+    "originalRowsRestoredBeforeUpgrade": true,
+    "syntheticNewDeferrals": [
+      297,
+      298,
+      299
+    ],
+    "mainDataChangedByFixture": false,
+    "schedulerEnabled": false,
+    "manualFirst": {
+      "sent": 10,
+      "suppressed": 0
+    },
+    "manualRepeat": {
+      "sent": 0,
+      "suppressed": 10
+    }
+  },
+  "browser": {
+    "desktop": {
+      "width": 1366,
+      "height": 900
+    },
+    "narrow": {
+      "viewportWidth": 322,
+      "scrollWidth": 322
+    },
+    "downloadsIndependentlyParsed": true,
+    "realExcelOrWpsTested": false,
+    "realModelInferenceTested": false,
+    "cachedDevWebsocketError": "2026-11-30T06:42:19.777Z; no later entry in browser error log at final verification"
+  }
+}

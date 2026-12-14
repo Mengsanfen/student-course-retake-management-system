@@ -1,8 +1,9 @@
-from sqlalchemy import Connection, and_, func, select, true
+from sqlalchemy import Connection, and_, func, or_, select, true
 
 from app import models as m
 from app.errors import forbidden, missing
 from app.schemas import Actor, Application, Approval, Course, Detail, Notice, Page, Role, Status
+from app.validation_audit import check
 
 student = m.users.alias("student")
 application_from = (
@@ -51,6 +52,7 @@ def check_scope(actor: Actor, row):
         or actor.role == Role.DEPARTMENT_ADMIN
         and row["department_id"] == actor.department_id
     )
+    check("DEFERRAL_SCOPE", allowed, applicationId=row["id"])
     if not allowed:
         raise forbidden()
 
@@ -95,11 +97,34 @@ def stage_for(actor: Actor) -> Status:
     raise forbidden()
 
 
-def list_applications(connection, actor: Actor, page: int, size: int, pending: bool):
+def application_search(query, application_id, student_table):
+    keyword = query.strip() if query else ""
+    if not keyword:
+        return true()
+    fields = (
+        m.courses.c.name,
+        m.courses.c.code,
+        student_table.c.display_name,
+        student_table.c.username,
+    )
+    conditions = [field.icontains(keyword, autoescape=True) for field in fields]
+    number = keyword.removeprefix("#")
+    if number.isascii() and number.isdigit() and len(number) <= 18:
+        conditions.append(application_id == int(number))
+    return or_(*conditions)
+
+
+def list_applications(
+    connection, actor: Actor, page: int, size: int, pending: bool, *, query=None, status=None
+):
     condition = scope(actor)
     if pending:
         stage = Status.TEACHER_REVIEW if actor.role == Role.STUDENT else stage_for(actor)
         condition = and_(condition, m.applications.c.status == stage)
+    if status is not None:
+        condition &= m.applications.c.status == status
+    if query:
+        condition &= application_search(query, m.applications.c.id, student)
     total = connection.scalar(select(func.count()).select_from(application_from).where(condition))
     rows = connection.execute(
         application_select.where(condition)
@@ -140,13 +165,17 @@ def list_courses(connection, actor: Actor):
     return [Course.model_validate(row) for row in rows]
 
 
-def list_notices(connection, actor: Actor, page: int, size: int):
+def list_notices(connection, actor: Actor, page: int, size: int, *, category=None, unread=False):
     condition = m.notifications.c.recipient_id == actor.id
+    if category is not None:
+        condition &= m.notifications.c.category == category
+    if unread:
+        condition &= m.notifications.c.is_read.is_(False)
     total = connection.scalar(select(func.count()).select_from(m.notifications).where(condition))
     rows = connection.execute(
         select(m.notifications)
         .where(condition)
-        .order_by(m.notifications.c.id.desc())
+        .order_by(m.notifications.c.priority.desc(), m.notifications.c.id.desc())
         .limit(size)
         .offset((page - 1) * size)
     ).mappings()
@@ -155,11 +184,15 @@ def list_notices(connection, actor: Actor, page: int, size: int):
     )
 
 
-def notify(connection, recipient_id: int, title: str, content: str, application_id: int, now):
+def notify(
+    connection, recipient_id: int, title: str, content: str, application_id: int, now, *, todo=False
+):
     connection.execute(
         m.notifications.insert().values(
             recipient_id=recipient_id,
             title=title,
+            category="TODO" if todo else "NORMAL",
+            priority=1 if todo else 0,
             content=content,
             application_id=application_id,
             is_read=False,

@@ -1,0 +1,43 @@
+{
+  "version": "0.6.0",
+  "m4Commit": "d84a7af300712193a96110a1b5024c0e9e5a27af",
+  "reports": [
+    {
+      "source": ".runtime/pytest-fastapi.xml",
+      "tests": "198",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "314.839",
+      "timestamp": "2026-11-29T19:06:47.119373+08:00"
+    },
+    {
+      "source": ".runtime/pytest-mysql.xml",
+      "tests": "198",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "318.168",
+      "timestamp": "2026-11-29T19:12:09.420211+08:00"
+    },
+    {
+      "source": ".runtime/pytest-master-delta-sqlite.xml",
+      "tests": "6",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "8.525",
+      "timestamp": "2026-11-29T19:14:13.024874+08:00"
+    },
+    {
+      "source": ".runtime/pytest-master-delta-mysql.xml",
+      "tests": "6",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "7.938",
+      "timestamp": "2026-11-29T19:18:21.509844+08:00"
+    }
+  ],
+  "status": "awaiting user acceptance"
+}

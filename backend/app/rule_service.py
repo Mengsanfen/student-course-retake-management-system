@@ -9,6 +9,7 @@ from app.database import transaction
 from app.errors import BusinessError, conflict, forbidden, invalid
 from app.schemas import DTO, Role
 from app.security import utcnow
+from app.validation_audit import audited, reject_if
 
 
 class Rules(DTO):
@@ -26,11 +27,15 @@ class Rules(DTO):
     grade_timeout_days: Annotated[int, Field(ge=1, le=365)] = 30
     archive_timeout_hours: Annotated[int, Field(ge=1, le=8760)] = 72
     reminder_repeat_hours: Annotated[int, Field(ge=1, le=168)] = 24
+    warning_multiplier: Annotated[int, Field(ge=2, le=24)] = 2
+    critical_multiplier: Annotated[int, Field(ge=3, le=48)] = 3
     reminders_enabled: bool = True
     assistance_enabled: bool = True
 
     @model_validator(mode="after")
     def window(self):
+        if self.critical_multiplier <= self.warning_multiplier:
+            raise ValueError("Critical multiplier must exceed warning multiplier")
         if (self.retake_opens_at is None) != (self.retake_closes_at is None):
             raise ValueError("Retake window requires both endpoints or neither")
         if self.retake_opens_at and self.retake_opens_at >= self.retake_closes_at:
@@ -70,9 +75,12 @@ def load_rules(connection, *, lock=False):
     if lock:
         query = query.with_for_update()
     row = connection.execute(query).mappings().first()
-    if row is None:
+    if reject_if("load_rules: row is None", (row is None)):
         raise BusinessError(503, "RULES_UNAVAILABLE", "规则尚未初始化，请联系教务")
     try:
+        from app.validation_audit import rule_version
+
+        rule_version(row["version"])
         return row, Rules.model_validate(row["rules"])
     except ValueError as exc:
         raise BusinessError(503, "RULES_UNAVAILABLE", "规则配置不可用，请联系教务") from exc
@@ -93,17 +101,21 @@ def view(connection):
     }
 
 
+@audited("rule_service.save")
 def save(engine, actor, body):
-    if actor.role != Role.SCHOOL_ADMIN:
+    if reject_if("save: actor.role != Role.SCHOOL_ADMIN", (actor.role != Role.SCHOOL_ADMIN)):
         raise forbidden()
     reason = body.reason.strip()
-    if len(reason) < 2:
+    if reject_if("save: len(reason) < 2", (len(reason) < 2)):
         raise invalid("规则修改原因至少2字")
     with transaction(engine, write=True) as connection:
         row, current = load_rules(connection, lock=True)
-        if row["version"] != body.expected_version:
+        if reject_if(
+            'save: row["version"] != body.expected_version',
+            (row["version"] != body.expected_version),
+        ):
             raise conflict("规则版本已更新，请重新加载后核对")
-        if body.rules == current:
+        if reject_if("save: body.rules == current", (body.rules == current)):
             raise conflict("规则未发生变化")
         now, version = utcnow(), row["version"] + 1
         values = body.rules.model_dump(by_alias=True, mode="json")
@@ -121,7 +133,7 @@ def save(engine, actor, body):
 
 
 def history(connection, actor, page, size):
-    if actor.role != Role.SCHOOL_ADMIN:
+    if reject_if("history: actor.role != Role.SCHOOL_ADMIN", (actor.role != Role.SCHOOL_ADMIN)):
         raise forbidden()
     total = connection.scalar(select(func.count()).select_from(m.rule_revisions))
     rows = connection.execute(
@@ -150,11 +162,17 @@ def history(connection, actor, page, size):
 
 def require_deferral_window(connection, exam_at, now):
     _, rules = load_rules(connection)
-    if now >= exam_at - timedelta(hours=rules.deferral_advance_hours):
+    if reject_if(
+        "require_deferral_window: now >= exam_at - timedelta(hours=rules.deferral_advance_hours)",
+        (now >= exam_at - timedelta(hours=rules.deferral_advance_hours)),
+    ):
         raise invalid(f"已超过缓考申请期限（须提前{rules.deferral_advance_hours}小时）")
 
 
 def require_retake_window(connection, now):
     _, rules = load_rules(connection)
-    if rules.retake_opens_at and not (rules.retake_opens_at <= now < rules.retake_closes_at):
+    if reject_if(
+        "require_retake_window: rules.retake_opens_at and not (rules.retake_opens_at <= now < rules.retake_closes_at)",
+        (rules.retake_opens_at and not (rules.retake_opens_at <= now < rules.retake_closes_at)),
+    ):
         raise invalid("当前不在重修申请开放时间内，请查看规则说明")

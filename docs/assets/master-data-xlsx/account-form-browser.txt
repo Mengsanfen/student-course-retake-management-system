@@ -1,0 +1,266 @@
+Browser tab: 5, Title: "知序 · 缓考与重修管理", URL: "http://localhost:5174/".
+0 AXWebArea 知序 · 缓考与重修管理, URL: localhost:5174/
+	1 container app
+		2 container
+			3 text 知序
+			4 text 教务办事空间
+			5 text ACADEMIC SERVICES
+			6 container 主导航
+				7 button 工作台
+					8 text 工作台
+				9 button 申请审核
+					10 text 申请审核
+				11 button 重修服务
+					12 text 重修服务
+				13 button 考试与成绩
+					14 text 考试与成绩
+				15 button 辅助与管理
+					16 text 辅助与管理
+				17 button 基础资料管理
+					18 text 基础资料管理
+				19 button 消息中心 4
+					20 text 消息中心
+					21 text 4
+			22 image
+			23 text 每一程，都有回应 清晰的流程，让学习安排
+			24 text 更从容。 缓考与重修管理系统 毕业设计 · 本地演示 v0.6
+		25 container
+			26 text 教务服务  / 基础资料管理
+			27 button 打开消息中心
+			28 text 教 教务管理员 校教务 · admin
+			29 button 退出
+				30 text 退出
+		31 container
+			32 text 计算机与信息工程学院
+			33 heading 基础资料管理, Value: 1
+				79 text 基础资料管理
+			80 text 申请进度与待办提醒，都在这里。 ACADEMIC RECORDS
+			81 heading 基础资料管理, Value: 2
+				82 text 基础资料管理
+			83 text 维护账号、院系、课程与学期，保留每一次变更的原因与版本。
+			84 tab group
+				85 tab (selected, settable, boolean) 资料维护, Value: 1, ID: tab-records
+				86 tab (selectable, settable, boolean) 操作审计, Value: 0, ID: tab-audit
+			158 container Description: 资料维护, ID: pane-records
+			159 Description: 资料类别, ID: el-id-9122-10
+				160 container
+					161 radio button (settable, integer) Description: 用户账号, Value: 1
+					162 text 用户账号
+				163 container
+					164 radio button (settable, integer) Description: 院系, Value: 0
+					165 text 院系
+				166 container
+					167 radio button (settable, integer) Description: 课程, Value: 0
+					168 text 课程
+				169 container
+					170 radio button (settable, integer) Description: 学期, Value: 0
+					171 text 学期
+			172 button 新增用户账号
+				173 text 新增用户账号
+			174 container
+				175 text 名称 / 账号 / 代码
+				176 text field (settable) 名称 / 账号 / 代码, ID: master-keyword
+				177 text 启用状态
+				178 pop up button (collapsed, settable) 启用状态, Value: 全部状态, ID: master-enabled, Secondary Actions: Expand
+					179 menu
+						180 (selected) 全部状态
+						181 启用
+						182 停用
+				183 button 查询 / 刷新
+					184 text 查询 / 刷新
+			185 container
+				186 table
+					187 row
+						188 cell
+							189 text ID
+						284 cell
+							285 text 账号
+						286 cell
+							287 text 姓名
+						288 cell
+							289 text 角色
+						290 cell
+							291 text 所属院系
+						196 cell
+							197 text 状态
+						198 cell
+							199 text 版本
+						200 cell
+							201 text 操作
+				202 table
+					292 container
+						293 row
+							294 cell
+								295 text 1
+							296 cell
+								297 text 20240001
+							298 cell
+								299 text 高同学
+							300 cell
+								301 text 学生
+							302 cell
+								303 text 计算机与信息工程学院
+							304 cell
+								305 text 启用
+							306 cell
+								307 text v1
+							308 cell
+								309 container
+									310 button 编辑
+									311 button 重置密码
+						312 row
+							313 cell
+								314 text 2
+							315 cell
+								316 text 20240002
+							317 cell
+								318 text 林同学
+							319 cell
+								320 text 学生
+							321 cell
+								322 text 计算机与信息工程学院
+							323 cell
+								324 text 启用
+							325 cell
+								326 text v1
+							327 cell
+								328 container
+									329 button 编辑
+									330 button 重置密码
+						331 row
+							332 cell
+								333 text 3
+							334 cell
+								335 text 20240003
+							336 cell
+								337 text 周同学（演示）
+							338 cell
+								339 text 学生
+							340 cell
+								341 text 经济管理学院
+							342 cell
+								343 text 启用
+							344 cell
+								345 text v2
+							346 cell
+								347 container
+									348 button 编辑
+									349 button 重置密码
+						350 row
+							351 cell
+								352 text 11
+							353 cell
+								354 text teacher01
+							355 cell
+								356 text 陈老师
+							357 cell
+								358 text 授课教师
+							359 cell
+								360 text 计算机与信息工程学院
+							361 cell
+								362 text 启用
+							363 cell
+								364 text v1
+							365 cell
+								366 container
+									367 button 编辑
+									368 button 重置密码
+						369 row
+							370 cell
+								371 text 12
+							372 cell
+								373 text teacher02
+							374 cell
+								375 text 吴老师
+							376 cell
+								377 text 授课教师
+							378 cell
+								379 text 计算机与信息工程学院
+							380 cell
+								381 text 启用
+							382 cell
+								383 text v1
+							384 cell
+								385 container
+									386 button 编辑
+									387 button 重置密码
+						388 row
+							389 cell
+								390 text 21
+							391 cell
+								392 text dept01
+							393 cell
+								394 text 王老师
+							395 cell
+								396 text 院系教务
+							397 cell
+								398 text 计算机与信息工程学院
+							399 cell
+								400 text 启用
+							401 cell
+								402 text v1
+							403 cell
+								404 container
+									405 button 编辑
+									406 button 重置密码
+						407 row
+							408 cell
+								409 text 22
+							410 cell
+								411 text dept02
+							412 cell
+								413 text 赵老师
+							414 cell
+								415 text 院系教务
+							416 cell
+								417 text 经济管理学院
+							418 cell
+								419 text 启用
+							420 cell
+								421 text v1
+							422 cell
+								423 container
+									424 button 编辑
+									425 button 重置密码
+						426 row
+							427 cell
+								428 text 31
+							429 cell
+								430 text admin
+							431 cell
+								432 text 教务管理员
+							433 cell
+								434 text 校教务
+							435 cell
+								436 text 计算机与信息工程学院
+							437 cell
+								438 text 启用
+							439 cell
+								440 text v1
+							441 cell
+								442 container
+									443 button 编辑
+									444 button 重置密码
+			264 text 停用会保留资料和业务历史。账号身份字段及已引用学期受保护；教师已有课程职责时需先完成后续职责移交方案，当前不能停用。
+			445 text 共 8 条
+			153 button (disabled) 上一页
+			154 content list
+				155 container 第 1 页
+					156 text 1
+			157 button (disabled) 下一页
+			446 container 重置密码 · 20240003
+				447 container
+					448 container
+						449 heading 重置密码 · 20240003, Value: 2
+							450 text 重置密码 · 20240003
+						451 button 关闭此对话框
+					452 container
+						453 text 保存后该账号所有旧会话失效；初始密码需通过你认可的方式交给账号使用者。 新密码（8–72个UTF-8字节）
+						454 text field (settable) 新密码（8–72个UTF-8字节）
+						455 text 重置原因
+						456 text entry area (settable) 重置原因, ID: reset-reason
+						457 button 取消
+						458 button 确认重置并使旧会话失效
+			78 text 知序 · 高校学生课程缓考与重修管理系统 信息有据，办理有序。
+
+The focused UI element is 447 container

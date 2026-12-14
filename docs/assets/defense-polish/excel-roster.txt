@@ -1,0 +1,12 @@
+Window: "defense-roster.xlsx - Excel", App: EXCEL.EXE.
+	0 窗口 defense-roster.xlsx - Excel Secondary Actions: Raise
+								37 标题栏 ‪defense-roster.xlsx‬ - 已保存到这台电脑
+									38 菜单项 (disabled) ‪defense-roster.xlsx‬ - 已保存到这台电脑
+			171 窗格 defense-roster ID: defense-roster.xlsx
+				172 选项卡 defense-roster ID: defense-roster.xlsx
+					176 工作表标签 (selectable) 逐人名单 ID: SheetTab
+					177 工作表标签 (selectable) 筛选与口径 ID: SheetTab
+						192 项 (selectable, settable, string) A2 Value: 全校 · 2026-12-14T14:47:21.155216+00:00 · 1行 · 静态快照 ID: A2
+						224 项 (selectable, settable, string) D5 Value: 20240001 ID: D5
+						225 项 (selectable, settable, string) E5 Value: 高同学 ID: E5
+		293 标题栏 (settable, string) Value: defense-roster.xlsx - Excel ID: TitleBar

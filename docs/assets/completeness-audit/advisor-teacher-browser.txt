@@ -1,0 +1,53 @@
+Browser tab: 1, Title: "知序 · 缓考与重修管理", URL: "http://localhost:5174/".
+1 AXWebArea 知序 · 缓考与重修管理, URL: localhost:5174/
+	2 container app
+		3 container
+			4 container 主导航
+				5 button 工作台
+					6 text 工作台
+				7 button 申请审核
+					8 text 申请审核
+				9 button 重修服务
+					10 text 重修服务
+				11 button 考试与成绩
+					12 text 考试与成绩
+				13 button 办事助手
+					14 text 办事助手
+				15 button 消息中心 4
+					16 text 消息中心
+					17 text 4
+		18 container
+			19 button 打开消息中心
+			20 text 陈 陈老师 授课教师 · teacher01
+			21 button 退出
+				22 text 退出
+		23 container
+			24 text 计算机与信息工程学院
+			25 heading 办事助手, Value: 1
+				26 text 办事助手
+			27 text 查看办事依据、待办提醒与可解释统计。 GUIDANCE & INSIGHTS
+			28 heading 办事有依据，待办有提醒。, Value: 2
+				29 text 办事有依据，待办有提醒。
+			30 text 本地知识辅助、可解释规则与统计，让下一步更清楚。
+			31 text 本地规则与知识 · 无外部模型
+			32 tab group
+				33 tab (selected, settable, boolean) 办事助手, Value: 1, ID: tab-assistant
+				34 tab (selectable, settable, boolean) 我的待办提醒, Value: 0, ID: tab-reminders
+			35 container Description: 办事助手, ID: pane-assistant
+			36 text LOCAL KNOWLEDGE ASSISTANT
+			37 heading 你想了解哪一步？, Value: 3
+				38 text 你想了解哪一步？
+			39 text 依据本项目演示指南检索并附出处；正式制度以学校文件为准。
+			40 button 缓考申请需要什么材料？
+			41 button 重修选课冲突怎么办？
+			42 button 重修成绩什么时候公布？
+			43 button 超时提醒依据是什么？
+			44 container
+				45 text 办事问题
+				46 text entry area (settable) 办事问题, ID: assistant-question
+				47 container 0 / 300 个字符
+					48 text 0 / 300
+				49 button 查询指南依据
+			50 text 知序 · 高校学生课程缓考与重修管理系统
+
+The focused UI element is 13 button 办事助手

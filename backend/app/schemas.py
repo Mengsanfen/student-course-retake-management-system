@@ -111,6 +111,9 @@ class Notice(DTO):
     is_read: bool
     created_at: datetime
     retake_application_id: int | None = None
+    category: str = "NORMAL"
+    priority: int = 0
+    warning_level: int = 0
 
 
 class AttachmentResult(DTO):

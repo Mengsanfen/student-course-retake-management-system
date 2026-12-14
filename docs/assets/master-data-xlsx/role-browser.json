@@ -1,0 +1,12 @@
+[
+  {
+    "role": "TEACHER",
+    "masterEntry": 0,
+    "statisticsTab": 0
+  },
+  {
+    "role": "STUDENT",
+    "masterEntry": 0,
+    "statisticsTab": 0
+  }
+]

@@ -5,9 +5,10 @@ from app import retake_repository as repo
 from app.database import transaction
 from app.errors import conflict, forbidden, invalid, missing
 from app.retake_schemas import ClassCreate, ConflictItem, ConflictResult, TimeSlot
-from app.rule_service import require_retake_window
+from app.rule_service import load_rules, require_retake_window
 from app.schemas import Role
 from app.security import utcnow
+from app.validation_audit import audited, check, reject_if
 
 
 def overlap(left, right):
@@ -30,13 +31,20 @@ def lock_student(connection, student_id):
     ).one()
 
 
+@audited("retake_service.submit")
 def submit(engine, actor, body):
-    if actor.role != Role.STUDENT:
+    if reject_if("submit: actor.role != Role.STUDENT", (actor.role != Role.STUDENT)):
         raise forbidden()
-    if len(body.reason.strip()) < 10:
+    if reject_if("submit: len(body.reason.strip()) < 10", (len(body.reason.strip()) < 10)):
         raise invalid("申请理由需填写10–1000字有效内容")
     with transaction(engine, write=True) as connection:
+        load_rules(connection, lock=True)
         lock_student(connection, actor.id)
+        if reject_if(
+            "submit: not connection.scalar(select(m.users.c.is_enabled).where(m.users.c.id == actor.id))",
+            (not connection.scalar(select(m.users.c.is_enabled).where(m.users.c.id == actor.id))),
+        ):
+            raise forbidden()
         require_retake_window(connection, utcnow())
         enrollment = (
             connection.execute(
@@ -47,23 +55,52 @@ def submit(engine, actor, body):
             .mappings()
             .first()
         )
-        if enrollment is None:
+        if reject_if("submit: enrollment is None", (enrollment is None)):
             raise missing()
-        if enrollment["student_id"] != actor.id:
-            raise forbidden()
-        if enrollment["score"] is None or enrollment["score"] >= 60:
-            raise invalid("仅已有不及格成绩的本人课程可申请重修")
-        if not connection.scalar(
-            select(m.academic_terms.c.id).where(m.academic_terms.c.id == body.term_id)
+        if reject_if(
+            'submit: enrollment["student_id"] != actor.id', (enrollment["student_id"] != actor.id)
         ):
-            raise invalid("目标学期不存在")
-        if connection.scalar(
-            select(m.retakes.c.id).where(
-                m.retakes.c.student_id == actor.id,
-                m.retakes.c.course_id == enrollment["course_id"],
-                m.retakes.c.term_id == body.term_id,
-                m.retakes.c.is_active.is_(True),
-            )
+            raise forbidden()
+        if reject_if(
+            'submit: enrollment["score"] is None or enrollment["score"] >= 60',
+            (enrollment["score"] is None or enrollment["score"] >= 60),
+        ):
+            raise invalid("仅已有不及格成绩的本人课程可申请重修")
+        if reject_if(
+            "submit: not connection.scalar( select(m.academic_terms.c.id).where( m.academic_terms.c.id == body.term_id, m.academic_terms.c.is_enabled.is_(True) ) )",
+            (
+                not connection.scalar(
+                    select(m.academic_terms.c.id).where(
+                        m.academic_terms.c.id == body.term_id,
+                        m.academic_terms.c.is_enabled.is_(True),
+                    )
+                )
+            ),
+        ):
+            raise invalid("目标学期不存在或已停用")
+        if reject_if(
+            'submit: not connection.scalar( select(m.courses.c.id).where( m.courses.c.id == enrollment["course_id"], m.courses.c.is_enabled.is_(True) ) )',
+            (
+                not connection.scalar(
+                    select(m.courses.c.id).where(
+                        m.courses.c.id == enrollment["course_id"], m.courses.c.is_enabled.is_(True)
+                    )
+                )
+            ),
+        ):
+            raise invalid("课程已停用，不能新增重修申请")
+        if reject_if(
+            'submit: connection.scalar( select(m.retakes.c.id).where( m.retakes.c.student_id == actor.id, m.retakes.c.course_id == enrollment["course_id"], m.retakes.c.term_id == body.term_id, m.retakes.c.is_active.is_(True), ) )',
+            (
+                connection.scalar(
+                    select(m.retakes.c.id).where(
+                        m.retakes.c.student_id == actor.id,
+                        m.retakes.c.course_id == enrollment["course_id"],
+                        m.retakes.c.term_id == body.term_id,
+                        m.retakes.c.is_active.is_(True),
+                    )
+                )
+            ),
         ):
             raise conflict("同一课程在该学期已有有效重修申请")
         now = utcnow()
@@ -101,17 +138,22 @@ def submit(engine, actor, body):
                 f"{actor.display_name}提交了重修申请。",
                 application_id,
                 now,
+                todo=True,
             )
         return repo.detail(connection, actor, application_id)
 
 
+@audited("retake_service.review")
 def review(engine, actor, application_id, body):
     expected = {Role.DEPARTMENT_ADMIN: "DEPARTMENT_REVIEW", Role.SCHOOL_ADMIN: "SCHOOL_REVIEW"}.get(
         actor.role
     )
-    if expected is None:
+    if reject_if("review: expected is None", (expected is None)):
         raise forbidden()
-    if body.decision == "REJECT" and not body.comment.strip():
+    if reject_if(
+        'review: body.decision == "REJECT" and not body.comment.strip()',
+        (body.decision == "REJECT" and not body.comment.strip()),
+    ):
         raise invalid("驳回时必须填写原因")
     with transaction(engine, write=True) as connection:
         initial = repo.get_application(connection, actor, application_id)
@@ -120,7 +162,7 @@ def review(engine, actor, application_id, body):
             select(m.retakes.c.id).where(m.retakes.c.id == application_id).with_for_update()
         ).one()
         row = repo.get_application(connection, actor, application_id)
-        if row["status"] != expected:
+        if reject_if('review: row["status"] != expected', (row["status"] != expected)):
             raise conflict("当前申请不在您的审核节点，请刷新列表")
         next_status = (
             "REJECTED"
@@ -139,7 +181,7 @@ def review(engine, actor, application_id, body):
                 updated_at=now,
             )
         )
-        if result.rowcount != 1:
+        if reject_if("review: result.rowcount != 1", (result.rowcount != 1)):
             raise conflict("申请已被处理，请刷新")
         connection.execute(
             m.retake_approvals.insert().values(
@@ -158,7 +200,15 @@ def review(engine, actor, application_id, body):
             if next_status == "APPROVED"
             else "院系审核通过，已进入校教务终审。"
         )
-        repo.notify(connection, row["student_id"], "重修申请进度更新", message, application_id, now)
+        repo.notify(
+            connection,
+            row["student_id"],
+            "重修申请进度更新",
+            message,
+            application_id,
+            now,
+            todo=next_status == "APPROVED",
+        )
         if next_status == "SCHOOL_REVIEW":
             for recipient in connection.scalars(
                 select(m.users.c.id).where(m.users.c.role == Role.SCHOOL_ADMIN)
@@ -170,6 +220,7 @@ def review(engine, actor, application_id, body):
                     f"重修申请 #{application_id}待终审。",
                     application_id,
                     now,
+                    todo=True,
                 )
         return repo.detail(connection, actor, application_id)
 
@@ -210,6 +261,14 @@ def student_conflicts(connection, actor, target):
         for row in rows:
             existing = TimeSlot.model_validate(row)
             for requested in target.slots:
+                check(
+                    "SCHEDULE_INTERVAL",
+                    not overlap(existing, requested),
+                    classId=target.id,
+                    source=source,
+                    existingSlot=existing.model_dump(by_alias=True),
+                    requestedSlot=requested.model_dump(by_alias=True),
+                )
                 if overlap(existing, requested):
                     conflicts.append(
                         ConflictItem(
@@ -225,13 +284,27 @@ def student_conflicts(connection, actor, target):
 
 
 def check_selection(connection, actor, row, target):
-    if actor.role != Role.STUDENT or row["student_id"] != actor.id:
+    if reject_if(
+        'check_selection: actor.role != Role.STUDENT or row["student_id"] != actor.id',
+        (actor.role != Role.STUDENT or row["student_id"] != actor.id),
+    ):
         raise forbidden()
-    if row["status"] != "APPROVED":
+    if reject_if('check_selection: row["status"] != "APPROVED"', (row["status"] != "APPROVED")):
         raise conflict("重修申请须审核通过且尚未选课")
-    if row["course_id"] != target.course_id or row["term_id"] != target.term_id:
+    if reject_if(
+        'check_selection: row["course_id"] != target.course_id or row["term_id"] != target.term_id',
+        (row["course_id"] != target.course_id or row["term_id"] != target.term_id),
+    ):
         raise invalid("所选班级的课程或学期与申请不一致")
     reasons = []
+    check("CLASS_OPEN", target.status == "OPEN", classId=target.id)
+    check(
+        "CLASS_CAPACITY",
+        target.enrolled_count < target.capacity,
+        classId=target.id,
+        capacity=target.capacity,
+        enrolled=target.enrolled_count,
+    )
     if target.status != "OPEN":
         reasons.append("班级已暂停选课")
     if target.enrolled_count >= target.capacity:
@@ -242,6 +315,7 @@ def check_selection(connection, actor, row, target):
     return reasons, conflicts
 
 
+@audited("retake_service.conflict_check")
 def conflict_check(engine, actor, application_id, class_id):
     with transaction(engine) as connection:
         row = repo.get_application(connection, actor, application_id)
@@ -266,8 +340,9 @@ def conflict_check(engine, actor, application_id, class_id):
         )
 
 
+@audited("retake_service.enroll")
 def enroll(engine, actor, body):
-    if actor.role != Role.STUDENT:
+    if reject_if("enroll: actor.role != Role.STUDENT", (actor.role != Role.STUDENT)):
         raise forbidden()
     with transaction(engine, write=True) as connection:
         lock_student(connection, actor.id)
@@ -299,7 +374,7 @@ def enroll(engine, actor, body):
             .where(m.retakes.c.id == body.application_id, m.retakes.c.status == "APPROVED")
             .values(status="ENROLLED", updated_at=now)
         )
-        if result.rowcount != 1:
+        if reject_if("enroll: result.rowcount != 1", (result.rowcount != 1)):
             raise conflict("申请已被处理，请刷新")
         repo.notify(
             connection,
@@ -316,17 +391,22 @@ def enroll(engine, actor, body):
             f"{target.name}新增学生，请查看班级名单。",
             body.application_id,
             now,
+            todo=True,
         )
         return repo.detail(connection, actor, body.application_id)
 
 
+@audited("retake_service.create_class")
 def create_class(engine, actor, body: ClassCreate):
-    if actor.role != Role.SCHOOL_ADMIN:
+    if reject_if(
+        "create_class: actor.role != Role.SCHOOL_ADMIN", (actor.role != Role.SCHOOL_ADMIN)
+    ):
         raise forbidden()
     name, room = body.name.strip(), body.room.strip()
-    if len(name) < 2 or not room:
+    if reject_if("create_class: len(name) < 2 or not room", (len(name) < 2 or not room)):
         raise invalid("班级名称和教室不能为空")
     with transaction(engine, write=True) as connection:
+        load_rules(connection, lock=True)
         term = (
             connection.execute(
                 select(m.academic_terms)
@@ -336,21 +416,42 @@ def create_class(engine, actor, body: ClassCreate):
             .mappings()
             .first()
         )
-        if term is None:
-            raise invalid("学期不存在")
+        if reject_if(
+            'create_class: term is None or not term["is_enabled"]',
+            (term is None or not term["is_enabled"]),
+        ):
+            raise invalid("学期不存在或已停用")
         teacher = (
             connection.execute(select(m.users).where(m.users.c.id == body.teacher_id))
             .mappings()
             .first()
         )
-        if teacher is None or teacher["role"] != Role.TEACHER:
+        if reject_if(
+            'create_class: teacher is None or teacher["role"] != Role.TEACHER or not teacher["is_enabled"]',
+            (teacher is None or teacher["role"] != Role.TEACHER or not teacher["is_enabled"]),
+        ):
             raise invalid("请选择有效授课教师")
-        if not connection.scalar(select(m.courses.c.id).where(m.courses.c.id == body.course_id)):
-            raise invalid("课程不存在")
-        if any(s.end_week > term["week_count"] for s in body.slots):
+        if reject_if(
+            "create_class: not connection.scalar( select(m.courses.c.id).where( m.courses.c.id == body.course_id, m.courses.c.is_enabled.is_(True) ) )",
+            (
+                not connection.scalar(
+                    select(m.courses.c.id).where(
+                        m.courses.c.id == body.course_id, m.courses.c.is_enabled.is_(True)
+                    )
+                )
+            ),
+        ):
+            raise invalid("课程不存在或已停用")
+        if reject_if(
+            'create_class: any(s.end_week > term["week_count"] for s in body.slots)',
+            (any(s.end_week > term["week_count"] for s in body.slots)),
+        ):
             raise invalid("上课周次超出该学期范围")
         for index, slot in enumerate(body.slots):
-            if any(overlap(slot, other) for other in body.slots[index + 1 :]):
+            if reject_if(
+                "create_class: any(overlap(slot, other) for other in body.slots[index + 1 :])",
+                (any(overlap(slot, other) for other in body.slots[index + 1 :])),
+            ):
                 raise invalid("同一班级的上课时间段不能互相重叠")
         regular = connection.execute(
             select(m.offering_slots, m.courses.c.name.label("label"))
@@ -374,7 +475,10 @@ def create_class(engine, actor, body: ClassCreate):
         for rows in (regular, existing):
             for row in rows:
                 slot = TimeSlot.model_validate(row)
-                if any(overlap(slot, requested) for requested in body.slots):
+                if reject_if(
+                    "create_class: any(overlap(slot, requested) for requested in body.slots)",
+                    (any(overlap(slot, requested) for requested in body.slots)),
+                ):
                     raise conflict(f"教师或教室与{row['label']}的{slot_label(slot)}冲突")
         class_id = connection.execute(
             m.retake_classes.insert().values(
@@ -396,16 +500,29 @@ def create_class(engine, actor, body: ClassCreate):
         return repo.get_class(connection, class_id)
 
 
+@audited("retake_service.update_class")
 def update_class(engine, actor, class_id, body):
-    if actor.role != Role.SCHOOL_ADMIN:
+    if reject_if(
+        "update_class: actor.role != Role.SCHOOL_ADMIN", (actor.role != Role.SCHOOL_ADMIN)
+    ):
         raise forbidden()
     with transaction(engine, write=True) as connection:
-        if not connection.execute(
-            select(m.retake_classes.c.id).where(m.retake_classes.c.id == class_id).with_for_update()
-        ).first():
+        if reject_if(
+            "update_class: not connection.execute( select(m.retake_classes.c.id).where(m.retake_classes.c.id == class_id).with_for_update() ).first()",
+            (
+                not connection.execute(
+                    select(m.retake_classes.c.id)
+                    .where(m.retake_classes.c.id == class_id)
+                    .with_for_update()
+                ).first()
+            ),
+        ):
             raise missing()
         current = repo.get_class(connection, class_id)
-        if body.capacity < current.enrolled_count:
+        if reject_if(
+            "update_class: body.capacity < current.enrolled_count",
+            (body.capacity < current.enrolled_count),
+        ):
             raise invalid("容量不能小于已选人数")
         connection.execute(
             update(m.retake_classes)
@@ -416,11 +533,14 @@ def update_class(engine, actor, class_id, body):
 
 
 def roster(engine, actor, class_id):
-    if actor.role == Role.STUDENT:
+    if reject_if("roster: actor.role == Role.STUDENT", (actor.role == Role.STUDENT)):
         raise forbidden()
     with transaction(engine) as connection:
         target = repo.get_class(connection, class_id)
-        if actor.role == Role.TEACHER and target.teacher_id != actor.id:
+        if reject_if(
+            "roster: actor.role == Role.TEACHER and target.teacher_id != actor.id",
+            (actor.role == Role.TEACHER and target.teacher_id != actor.id),
+        ):
             raise forbidden()
         condition = m.retake_enrollments.c.class_id == class_id
         if actor.role == Role.DEPARTMENT_ADMIN:

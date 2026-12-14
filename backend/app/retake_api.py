@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, Query, Response
 from sqlalchemy import func, select, true
@@ -37,17 +37,28 @@ def create_router(engine):
     @router.get("/retake-meta")
     def meta(actor: ActorDependency):
         with transaction(engine) as connection:
+            enabled_enrollments = set(
+                connection.scalars(
+                    select(m.enrollments.c.id)
+                    .select_from(m.enrollments.join(m.offerings).join(m.courses))
+                    .where(m.enrollments.c.student_id == actor.id, m.courses.c.is_enabled.is_(True))
+                )
+            )
             terms = [
                 {"id": row.id, "name": row.name, "weekCount": row.week_count}
                 for row in connection.execute(
-                    select(m.academic_terms).order_by(m.academic_terms.c.id)
+                    select(m.academic_terms)
+                    .where(m.academic_terms.c.is_enabled.is_(True))
+                    .order_by(m.academic_terms.c.id)
                 )
             ]
             eligible = (
                 [
                     course.model_dump(by_alias=True, mode="json")
                     for course in base_repo.list_courses(connection, actor)
-                    if course.score is not None and course.score < 60
+                    if course.score is not None
+                    and course.score < 60
+                    and course.id in enabled_enrollments
                 ]
                 if actor.role == Role.STUDENT
                 else []
@@ -55,7 +66,11 @@ def create_router(engine):
             courses = (
                 [
                     {"id": row.id, "name": row.name, "code": row.code}
-                    for row in connection.execute(select(m.courses).order_by(m.courses.c.id))
+                    for row in connection.execute(
+                        select(m.courses)
+                        .where(m.courses.c.is_enabled.is_(True))
+                        .order_by(m.courses.c.id)
+                    )
                 ]
                 if actor.role == Role.SCHOOL_ADMIN
                 else []
@@ -65,7 +80,7 @@ def create_router(engine):
                     {"id": row.id, "name": row.display_name}
                     for row in connection.execute(
                         select(m.users.c.id, m.users.c.display_name)
-                        .where(m.users.c.role == Role.TEACHER)
+                        .where(m.users.c.role == Role.TEACHER, m.users.c.is_enabled.is_(True))
                         .order_by(m.users.c.id)
                     )
                 ]
@@ -85,9 +100,22 @@ def create_router(engine):
         page: Annotated[int, Query(ge=1, le=100000)] = 1,
         size: Annotated[int, Query(ge=1, le=100)] = 20,
         pending_only: Annotated[bool, Query(alias="pendingOnly")] = False,
+        q: Annotated[str | None, Query(max_length=80)] = None,
+        status: Literal[
+            "DEPARTMENT_REVIEW",
+            "SCHOOL_REVIEW",
+            "APPROVED",
+            "REJECTED",
+            "ENROLLED",
+            "GRADED",
+            "ARCHIVED",
+        ]
+        | None = None,
     ):
         with transaction(engine) as connection:
-            return repo.list_applications(connection, actor, page, size, pending_only)
+            return repo.list_applications(
+                connection, actor, page, size, pending_only, query=q, status=status
+            )
 
     @router.get("/retakes/{application_id}", response_model=RetakeDetail)
     def detail(application_id: int, actor: ActorDependency):
@@ -113,6 +141,9 @@ def create_router(engine):
         size: Annotated[int, Query(ge=1, le=100)] = 20,
         term_id: Annotated[int | None, Query(alias="termId", gt=0)] = None,
         course_id: Annotated[int | None, Query(alias="courseId", gt=0)] = None,
+        class_name: Annotated[
+            str | None, Query(alias="className", min_length=1, max_length=80)
+        ] = None,
     ):
         condition = (
             m.retake_classes.c.teacher_id == actor.id if actor.role == Role.TEACHER else true()
@@ -121,6 +152,8 @@ def create_router(engine):
             condition &= m.retake_classes.c.term_id == term_id
         if course_id:
             condition &= m.retake_classes.c.course_id == course_id
+        if class_name and class_name.strip():
+            condition &= m.retake_classes.c.name.icontains(class_name.strip(), autoescape=True)
         with transaction(engine) as connection:
             total = connection.scalar(
                 select(func.count()).select_from(m.retake_classes).where(condition)

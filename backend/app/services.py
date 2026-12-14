@@ -10,15 +10,19 @@ from app import repository as repo
 from app.config import Settings
 from app.database import transaction
 from app.errors import BusinessError, conflict, forbidden, invalid, missing
-from app.rule_service import require_deferral_window
+from app.rule_service import load_rules, require_deferral_window
 from app.schemas import Actor, AttachmentResult, Decision, Review, Role, Status, Submit
 from app.security import utcnow
+from app.validation_audit import audited, reject_if
 
 
 def require_file(settings: Settings, attachment) -> Path:
     root = settings.upload_dir.resolve()
     path = (root / attachment["storage_name"]).resolve()
-    if not path.is_relative_to(root) or not path.is_file():
+    if reject_if(
+        "require_file: not path.is_relative_to(root) or not path.is_file()",
+        (not path.is_relative_to(root) or not path.is_file()),
+    ):
         raise invalid("证明材料文件不可用，请重新上传")
     return path
 
@@ -28,23 +32,29 @@ def get_attachment(connection, attachment_id: int, *, lock=False):
     if lock:
         statement = statement.with_for_update()
     row = connection.execute(statement).mappings().first()
-    if row is None:
+    if reject_if("get_attachment: row is None", (row is None)):
         raise missing()
     return row
 
 
+@audited("services.upload")
 def upload(engine, settings: Settings, actor: Actor, file: UploadFile) -> AttachmentResult:
-    if actor.role != Role.STUDENT:
+    if reject_if("upload: actor.role != Role.STUDENT", (actor.role != Role.STUDENT)):
         raise forbidden()
     original = re.sub(
         r"[\x00-\x1f\x7f]", "", (file.filename or "").replace("\\", "/").split("/")[-1]
     )
-    if not original or len(original) > 180:
+    if reject_if(
+        "upload: not original or len(original) > 180", (not original or len(original) > 180)
+    ):
         raise invalid("文件名需为1–180个字符")
     content = file.file.read(settings.max_upload_bytes + 1)
-    if len(content) > settings.max_upload_bytes:
+    if reject_if(
+        "upload: len(content) > settings.max_upload_bytes",
+        (len(content) > settings.max_upload_bytes),
+    ):
         raise BusinessError(413, "FILE_TOO_LARGE", "文件不得超过5 MiB")
-    if not content:
+    if reject_if("upload: not content", (not content)):
         raise invalid("请选择非空证明材料")
     suffix = Path(original).suffix.lower()
     if suffix == ".pdf" and content.startswith(b"%PDF-"):
@@ -86,19 +96,26 @@ def accessible_attachment(connection, actor: Actor, attachment_id: int):
     application_id = connection.scalar(
         select(m.applications.c.id).where(m.applications.c.attachment_id == attachment_id)
     )
-    if application_id is None:
+    if reject_if("accessible_attachment: application_id is None", (application_id is None)):
         raise forbidden()
     repo.get_application(connection, actor, application_id)
     return attachment
 
 
+@audited("services.submit")
 def submit(engine, settings: Settings, actor: Actor, body: Submit):
-    if actor.role != Role.STUDENT:
+    if reject_if("submit: actor.role != Role.STUDENT", (actor.role != Role.STUDENT)):
         raise forbidden()
     reason = body.reason.strip()
-    if len(reason) < 10:
+    if reject_if("submit: len(reason) < 10", (len(reason) < 10)):
         raise invalid("申请理由需填写10–1000字有效内容")
     with transaction(engine, write=True) as connection:
+        load_rules(connection, lock=True)
+        if reject_if(
+            "submit: not connection.scalar(select(m.users.c.is_enabled).where(m.users.c.id == actor.id))",
+            (not connection.scalar(select(m.users.c.is_enabled).where(m.users.c.id == actor.id))),
+        ):
+            raise forbidden()
         enrollment = (
             connection.execute(
                 select(m.enrollments)
@@ -108,9 +125,11 @@ def submit(engine, settings: Settings, actor: Actor, body: Submit):
             .mappings()
             .first()
         )
-        if enrollment is None:
+        if reject_if("submit: enrollment is None", (enrollment is None)):
             raise missing()
-        if enrollment["student_id"] != actor.id:
+        if reject_if(
+            'submit: enrollment["student_id"] != actor.id', (enrollment["student_id"] != actor.id)
+        ):
             raise forbidden()
         offering = (
             connection.execute(
@@ -120,9 +139,9 @@ def submit(engine, settings: Settings, actor: Actor, body: Submit):
             .one()
         )
         now = utcnow()
-        if enrollment["score"] is not None:
+        if reject_if('submit: enrollment["score"] is not None', (enrollment["score"] is not None)):
             raise invalid("该课程已出分，不能申请缓考")
-        if now >= offering["exam_at"]:
+        if reject_if('submit: now >= offering["exam_at"]', (now >= offering["exam_at"])):
             raise invalid("已超过本课程的缓考申请截止时间")
         require_deferral_window(connection, offering["exam_at"], now)
         active = connection.scalar(
@@ -133,13 +152,22 @@ def submit(engine, settings: Settings, actor: Actor, body: Submit):
                 m.applications.c.status != Status.REJECTED,
             )
         )
-        if active:
+        if reject_if("submit: active", (active)):
             raise conflict("该课程已有有效缓考申请，请勿重复提交")
         attachment = get_attachment(connection, body.attachment_id, lock=True)
-        if attachment["owner_id"] != actor.id:
+        if reject_if(
+            'submit: attachment["owner_id"] != actor.id', (attachment["owner_id"] != actor.id)
+        ):
             raise forbidden()
-        if connection.scalar(
-            select(m.applications.c.id).where(m.applications.c.attachment_id == body.attachment_id)
+        if reject_if(
+            "submit: connection.scalar( select(m.applications.c.id).where(m.applications.c.attachment_id == body.attachment_id) )",
+            (
+                connection.scalar(
+                    select(m.applications.c.id).where(
+                        m.applications.c.attachment_id == body.attachment_id
+                    )
+                )
+            ),
         ):
             raise conflict("该材料已用于其他申请，请重新上传")
         require_file(settings, attachment)
@@ -169,14 +197,19 @@ def submit(engine, settings: Settings, actor: Actor, body: Submit):
             f"{actor.display_name}提交了缓考申请，请及时处理。",
             application_id,
             now,
+            todo=True,
         )
         return repo.detail(connection, actor, application_id)
 
 
+@audited("services.review")
 def review(engine, actor: Actor, application_id: int, body: Review):
     expected = repo.stage_for(actor)
     comment = body.comment.strip()
-    if body.decision == Decision.REJECT and not comment:
+    if reject_if(
+        "review: body.decision == Decision.REJECT and not comment",
+        (body.decision == Decision.REJECT and not comment),
+    ):
         raise invalid("驳回时必须填写原因")
     with transaction(engine, write=True) as connection:
         # Lock only the application, then resolve joined permission context.
@@ -186,7 +219,7 @@ def review(engine, actor: Actor, application_id: int, body: Review):
             .with_for_update()
         ).first()
         row = repo.get_application(connection, actor, application_id)
-        if row["status"] != expected:
+        if reject_if('review: row["status"] != expected', (row["status"] != expected)):
             raise conflict("当前申请不在您的审核节点，请刷新列表")
         if body.decision == Decision.REJECT:
             next_status = Status.REJECTED
@@ -205,7 +238,7 @@ def review(engine, actor: Actor, application_id: int, body: Review):
             )
             .values(status=next_status, updated_at=now)
         )
-        if result.rowcount != 1:
+        if reject_if("review: result.rowcount != 1", (result.rowcount != 1)):
             raise conflict("申请已被处理，请刷新后查看")
         connection.execute(
             m.approvals.insert().values(
@@ -241,5 +274,6 @@ def review(engine, actor: Actor, application_id: int, body: Review):
                     f"申请 #{application_id}已流转到您的审核节点。",
                     application_id,
                     now,
+                    todo=True,
                 )
         return repo.detail(connection, actor, application_id)

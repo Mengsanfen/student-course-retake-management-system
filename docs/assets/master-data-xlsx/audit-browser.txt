@@ -1,0 +1,126 @@
+Browser tab: 5, Title: "知序 · 缓考与重修管理", URL: "http://localhost:5174/".
+0 AXWebArea 知序 · 缓考与重修管理, URL: localhost:5174/
+	1 container app
+		2 container
+			3 text 知序
+			4 text 教务办事空间
+			5 text ACADEMIC SERVICES
+			6 container 主导航
+				7 button 工作台
+					8 text 工作台
+				9 button 申请审核
+					10 text 申请审核
+				11 button 重修服务
+					12 text 重修服务
+				13 button 考试与成绩
+					14 text 考试与成绩
+				15 button 辅助与管理
+					16 text 辅助与管理
+				17 button 基础资料管理
+					18 text 基础资料管理
+				19 button 消息中心 4
+					20 text 消息中心
+					21 text 4
+			22 image
+			23 text 每一程，都有回应 清晰的流程，让学习安排
+			24 text 更从容。 缓考与重修管理系统 毕业设计 · 本地演示 v0.6
+		25 container
+			26 text 教务服务  / 基础资料管理
+			27 button 打开消息中心
+			28 text 教 教务管理员 校教务 · admin
+			29 button 退出
+				30 text 退出
+		31 container
+			32 text 计算机与信息工程学院
+			33 heading 基础资料管理, Value: 1
+				79 text 基础资料管理
+			80 text 申请进度与待办提醒，都在这里。 ACADEMIC RECORDS
+			81 heading 基础资料管理, Value: 2
+				82 text 基础资料管理
+			83 text 维护账号、院系、课程与学期，保留每一次变更的原因与版本。
+			84 tab group
+				85 tab (selectable, settable, boolean) 资料维护, Value: 0, ID: tab-records
+				86 tab (selected, settable, boolean) 操作审计, Value: 1, ID: tab-audit
+			158 container Description: 操作审计, ID: pane-audit
+			159 text 只向校教务开放；密码及密码哈希不进入记录。展开一行可核对前后值。
+			160 button 刷新审计
+				161 text 刷新审计
+			162 container
+				163 table
+					164 row
+						165 cell
+							166 text 类别 / ID
+						167 cell
+							168 text 操作
+						169 cell
+							170 text 原因
+						171 cell
+							172 text 操作账号ID
+						173 cell
+							174 text 时间（北京时间）
+				175 table
+					176 container
+						177 row
+							178 cell
+								179 button (expanded) Description: 收起当前行, Secondary Actions: Collapse
+							180 cell
+								181 text 院系 #3
+							182 cell
+								183 text 修改
+							184 cell
+								185 text 隔离验收完成后恢复院系
+							186 cell
+								187 text 31
+							188 cell
+								189 text 11/29 19:21
+						217 row
+							218 cell
+								219 container
+									220 text 修改前 {
+  "id": 3,
+  "name": "验收演示学院（更名）",
+  "version": 2,
+  "isEnabled": false
+}
+								221 container
+									222 text 修改后 {
+  "id": 3,
+  "name": "验收演示学院（更名）",
+  "version": 3,
+  "isEnabled": true
+}
+						190 row
+							191 cell
+								192 button (collapsed) Description: 展开当前行, Secondary Actions: Expand
+							193 cell
+								194 text 院系 #3
+							195 cell
+								196 text 修改
+							197 cell
+								198 text 隔离库核对更名和停用
+							199 cell
+								200 text 31
+							201 cell
+								202 text 11/29 19:20
+						203 row
+							204 cell
+								205 button (collapsed) Description: 展开当前行, Secondary Actions: Expand
+							206 cell
+								207 text 院系 #3
+							208 cell
+								209 text 新增
+							210 cell
+								211 text 隔离库验证基础资料新增
+							212 cell
+								213 text 31
+							214 cell
+								215 text 11/29 19:20
+			216 text 共 3 条
+			153 button (disabled) 上一页
+			154 content list
+				155 container 第 1 页
+					156 text 1
+			157 button (disabled) 下一页
+			78 text 知序 · 高校学生课程缓考与重修管理系统 信息有据，办理有序。
+
+The focused UI element is 179 button (expanded) Description: 收起当前行, Secondary Actions: Collapse

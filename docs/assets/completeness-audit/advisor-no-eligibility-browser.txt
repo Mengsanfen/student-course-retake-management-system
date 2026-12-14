@@ -1,0 +1,85 @@
+Browser tab: 1, Title: "知序 · 缓考与重修管理", URL: "http://localhost:5174/".
+1 AXWebArea 知序 · 缓考与重修管理, URL: localhost:5174/
+	2 container app
+		3 container
+			4 container 主导航
+				5 button 工作台
+					6 text 工作台
+				7 button 我的申请
+					8 text 我的申请
+				9 button 重修服务
+					10 text 重修服务
+				11 button 考试与成绩
+					12 text 考试与成绩
+				13 button 办事助手
+					14 text 办事助手
+				15 button 我的课程
+					16 text 我的课程
+				17 button 消息中心
+					18 text 消息中心
+		19 container
+			20 button 打开消息中心
+			21 text 周 周同学 学生 · 20240003
+			22 button 退出
+				23 text 退出
+		24 container
+			25 text 经济管理学院
+			26 heading 办事助手, Value: 1
+				54 text 办事助手
+			55 text 查看办事依据、待办提醒与可解释统计。 GUIDANCE & INSIGHTS
+			56 heading 办事有依据，待办有提醒。, Value: 2
+				57 text 办事有依据，待办有提醒。
+			58 text 本地知识辅助、可解释规则与统计，让下一步更清楚。
+			59 text 本地规则与知识 · 无外部模型
+			60 container
+				61 tab group
+					62 tab (selectable, settable, boolean) 办事助手, Value: 0, ID: tab-assistant
+					63 tab (selected, settable, boolean) 智能选课顾问, Value: 1, ID: tab-advisor
+					64 tab (selectable, settable, boolean) 我的待办提醒, Value: 0, ID: tab-reminders
+			65 container Description: 智能选课顾问, ID: pane-advisor
+			66 container 先看可行方案，再决定如何选课。
+				67 heading 先看可行方案，再决定如何选课。, Value: 3, ID: advisor-title
+					68 text 先看可行方案，再决定如何选课。
+				69 text 结合本人重修资格、在修课表和班级余量比较方案。模型可选，所有冲突和名额判断由业务规则计算。
+				70 container 规划条件
+					71 text 规划条件
+					72 container
+						73 text 本人不及格课程
+						74 pop up button (collapsed, settable) 本人不及格课程, Secondary Actions: Expand
+					75 container
+						76 text 目标学期
+						77 pop up button (collapsed, settable) 目标学期, Value: 2026—2027 学年 · 第一学期, Secondary Actions: Expand
+							78 menu
+								79 (selected) 2026—2027 学年 · 第一学期
+								80 2027—2028学年·隔离演示学期
+					81 text 当前没有可新增重修申请的不及格课程，请到重修页面查看已有申请。
+					82 text 偏好星期（可多选，留空表示不限）
+					83 checkbox (settable, integer) Description: 周一, Value: 0
+					84 checkbox (settable, integer) Description: 周二, Value: 0
+					85 checkbox (settable, integer) Description: 周三, Value: 0
+					86 checkbox (settable, integer) Description: 周四, Value: 0
+					87 checkbox (settable, integer) Description: 周五, Value: 0
+					88 checkbox (settable, integer) Description: 周六, Value: 0
+					89 checkbox (settable, integer) Description: 周日, Value: 0
+					90 text 尽量避开的节次
+					91 checkbox (settable, integer) Description: 第1节, Value: 0
+					92 checkbox (settable, integer) Description: 第2节, Value: 0
+					93 checkbox (settable, integer) Description: 第3节, Value: 0
+					94 checkbox (settable, integer) Description: 第4节, Value: 0
+					95 checkbox (settable, integer) Description: 第5节, Value: 0
+					96 checkbox (settable, integer) Description: 第6节, Value: 0
+					97 checkbox (settable, integer) Description: 第7节, Value: 0
+					98 checkbox (settable, integer) Description: 第8节, Value: 0
+					99 checkbox (settable, integer) Description: 第9节, Value: 0
+					100 checkbox (settable, integer) Description: 第10节, Value: 0
+					101 checkbox (settable, integer) Description: 第11节, Value: 0
+					102 checkbox (settable, integer) Description: 第12节, Value: 0
+					103 text 自然语言时间偏好（可选）
+					104 text entry area (settable) 自然语言时间偏好（可选）, ID: advisor-question
+					105 container
+						106 checkbox (settable, integer) Description: 使用本地模型理解以上文字；表单勾选优先，未配置或失败时使用表单条件。, Value: 0
+						107 text 使用本地模型理解以上文字；表单勾选优先，未配置或失败时使用表单条件。
+					108 button (disabled) 分析可行方案
+			53 text 知序 · 高校学生课程缓考与重修管理系统
+
+The focused UI element is 63 tab (selected, settable, boolean) 智能选课顾问, Value: 1, ID: tab-advisor

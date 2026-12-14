@@ -1,0 +1,123 @@
+Browser tab: 1, Title: "知序 · 缓考与重修管理", URL: "http://localhost:5174/".
+1 AXWebArea 知序 · 缓考与重修管理, URL: localhost:5174/
+	2 container app
+		3 container
+			4 container 主导航
+				5 button 工作台
+					6 text 工作台
+				7 button 我的申请
+					8 text 我的申请
+				9 button 重修服务
+					10 text 重修服务
+				11 button 考试与成绩
+					12 text 考试与成绩
+				13 button 办事助手
+					14 text 办事助手
+				15 button 我的课程
+					16 text 我的课程
+				17 button 消息中心 3
+					18 text 消息中心
+					19 text 3
+		20 container
+			21 button 打开消息中心
+			22 text 林 林同学 学生 · 20240002
+			23 button 退出
+				24 text 退出
+		25 container
+			26 text 计算机与信息工程学院
+			27 heading 办事助手, Value: 1
+				55 text 办事助手
+			56 text 查看办事依据、待办提醒与可解释统计。 GUIDANCE & INSIGHTS
+			57 heading 办事有依据，待办有提醒。, Value: 2
+				58 text 办事有依据，待办有提醒。
+			59 text 本地知识辅助、可解释规则与统计，让下一步更清楚。
+			60 text 本地规则与知识 · 无外部模型
+			61 container
+				62 tab group
+					63 tab (selectable, settable, boolean) 办事助手, Value: 0, ID: tab-assistant
+					64 tab (selected, settable, boolean) 智能选课顾问, Value: 1, ID: tab-advisor
+					65 tab (selectable, settable, boolean) 我的待办提醒, Value: 0, ID: tab-reminders
+			66 container Description: 智能选课顾问, ID: pane-advisor
+			67 container 先看可行方案，再决定如何选课。
+				68 heading 先看可行方案，再决定如何选课。, Value: 3, ID: advisor-title
+					69 text 先看可行方案，再决定如何选课。
+				70 text 结合本人重修资格、在修课表和班级余量比较方案。模型可选，所有冲突和名额判断由业务规则计算。
+				71 container 规划条件
+					72 text 规划条件
+					73 container
+						74 text 本人不及格课程
+						75 pop up button (collapsed, settable) 本人不及格课程, Value: 程序设计基础 · 原成绩 52, Secondary Actions: Expand
+							76 menu
+								77 (selected) 程序设计基础 · 原成绩 52
+					78 container
+						79 text 目标学期
+						80 pop up button (collapsed, settable) 目标学期, Value: 2026—2027 学年 · 第一学期, Secondary Actions: Expand
+							81 menu
+								82 (selected) 2026—2027 学年 · 第一学期
+								83 2027—2028学年·隔离演示学期
+					84 text 偏好星期（可多选，留空表示不限）
+					85 checkbox (settable, integer) Description: 周一, Value: 0
+					86 checkbox (settable, integer) Description: 周二, Value: 0
+					87 checkbox (settable, integer) Description: 周三, Value: 0
+					88 checkbox (settable, integer) Description: 周四, Value: 0
+					89 checkbox (settable, integer) Description: 周五, Value: 0
+					90 checkbox (settable, integer) Description: 周六, Value: 0
+					91 checkbox (settable, integer) Description: 周日, Value: 0
+					92 text 尽量避开的节次
+					93 checkbox (settable, integer) Description: 第1节, Value: 0
+					94 checkbox (settable, integer) Description: 第2节, Value: 0
+					95 checkbox (settable, integer) Description: 第3节, Value: 0
+					96 checkbox (settable, integer) Description: 第4节, Value: 0
+					97 checkbox (settable, integer) Description: 第5节, Value: 0
+					98 checkbox (settable, integer) Description: 第6节, Value: 0
+					99 checkbox (settable, integer) Description: 第7节, Value: 0
+					100 checkbox (settable, integer) Description: 第8节, Value: 0
+					101 checkbox (settable, integer) Description: 第9节, Value: 0
+					102 checkbox (settable, integer) Description: 第10节, Value: 0
+					103 checkbox (settable, integer) Description: 第11节, Value: 0
+					104 checkbox (settable, integer) Description: 第12节, Value: 0
+					105 text 自然语言时间偏好（可选）
+					106 text entry area (settable) 自然语言时间偏好（可选）, ID: advisor-question
+					107 container
+						108 checkbox (settable, integer) Description: 使用本地模型理解以上文字；表单勾选优先，未配置或失败时使用表单条件。, Value: 0
+						109 text 使用本地模型理解以上文字；表单勾选优先，未配置或失败时使用表单条件。
+					110 button 分析可行方案
+				111 container
+					112 heading 本次分析结果, Value: 3
+						113 text 本次分析结果
+					114 text 规则分析 · 未使用模型 当前数据快照，仅供选课规划，不占用名额、不代办申请。最终提交会重新校验。模型仅解析你输入的偏好，不接收个人成绩、课表或证明材料。 程序设计基础  · 2026—2027 学年 · 第一学期 新增申请：暂不可新增；已有申请选课：待选课。
+					115 content list
+						116 container
+							117 AXListMarker •
+							118 text 同课程同学期已有有效申请 #288，无需重复申请
+					119 text 下一步： 前往重修开班与选课页面，重新检测后确认选课。
+					120 button 查看现有申请 #288
+					121 text 本次实际偏好：星期 不限；避开节次 不限。请核对模型理解是否符合本意。
+					122 heading 程序设计基础 · 周六班, Value: 4
+						123 text 程序设计基础 · 周六班
+					124 text 优先考虑
+					125 text 陈老师 · B202 · 余量 19/20
+					126 text 第1–16周，周六第1–2节
+					127 text 偏好星期未满足0个时段；需避开节次命中0次；剩余19席。
+					128 heading 程序设计基础 · 周日小班, Value: 4
+						129 text 程序设计基础 · 周日小班
+					130 text 可行备选
+					131 text 吴老师 · B203 · 余量 1/1
+					132 text 第1–16周，周日第3–4节
+					133 text 偏好星期未满足0个时段；需避开节次命中0次；剩余1席。
+					134 heading 程序设计基础 · 周一班, Value: 4
+						135 text 程序设计基础 · 周一班
+					136 text 当前不可行
+					137 text 吴老师 · B201 · 余量 20/20
+					138 text 第1–16周，周一第1–2节
+					139 text 偏好星期未满足0个时段；需避开节次命中0次；剩余20席。
+					140 content list
+						141 container
+							142 AXListMarker •
+							143 text 与本人在修或已选重修课程存在时间冲突
+					144 text 与数据结构（第1–16周，周一第1–2节）重叠；所选班级为第1–16周，周一第1–2节
+					145 button (collapsed) 查看判断与排序依据, Secondary Actions: Expand
+						146 text 查看判断与排序依据
+			54 text 知序 · 高校学生课程缓考与重修管理系统
+
+The focused UI element is 1 AXWebArea 知序 · 缓考与重修管理, URL: localhost:5174/

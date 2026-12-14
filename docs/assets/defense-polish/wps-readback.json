@@ -1,0 +1,24 @@
+{
+  "engine": "WPS KET.Application",
+  "version": "12.0",
+  "rates": {
+    "sheets": [
+      "修读率统计",
+      "筛选与口径",
+      "课程重修率标记"
+    ],
+    "sample": "QA-DEFENSE · 答辩样例 · 重修率观察",
+    "formattedPercent": "40.00%",
+    "flag": "高重修率",
+    "smallSample": "样本不足"
+  },
+  "roster": {
+    "sheets": [
+      "逐人名单",
+      "筛选与口径"
+    ],
+    "studentNumber": "20240001",
+    "className": "程序设计基础 · 周六班",
+    "archivedScore": "82.25"
+  }
+}
